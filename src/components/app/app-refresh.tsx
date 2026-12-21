@@ -6,6 +6,7 @@ import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { pullState } from "@/lib/utils/pull-to-refresh";
+import { animateSpring, type Animation } from "@/lib/motion/spring";
 
 /**
  * Refreshing the app: the page's data is read again from the server, and
@@ -56,12 +57,14 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
   const [distance, setDistance] = useState(0);
   const startY = useRef<number | null>(null);
   const travelled = useRef(0);
+  const release = useRef<Animation | null>(null);
 
   useEffect(() => {
     const onStart = (e: TouchEvent) => {
       const target = e.target as Element | null;
       if (window.scrollY > 0 || e.touches.length !== 1) return;
       if (target?.closest?.('[role="dialog"], [data-slot="sheet-content"], [data-no-pull]')) return;
+      release.current?.stop();
       startY.current = e.touches[0].clientY;
       travelled.current = 0;
     };
@@ -84,10 +87,14 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     };
     const onEnd = () => {
       if (startY.current === null) return;
-      const ready = pullState(travelled.current).ready;
+      const from = travelled.current;
+      const ready = pullState(from).ready;
       startY.current = null;
       travelled.current = 0;
-      setDistance(0);
+      // Let go: the indicator springs home from where the finger left it,
+      // rather than vanishing (ADR-033).
+      release.current?.stop();
+      release.current = animateSpring({ from, to: 0, onUpdate: setDistance });
       if (ready) refresh();
     };
     window.addEventListener("touchstart", onStart, { passive: true });

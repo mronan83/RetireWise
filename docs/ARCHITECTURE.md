@@ -142,7 +142,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 - **App Router.** Pages live under `src/app`: a public landing page, sign-in and sign-up, the signed-in pages under `src/app/(dashboard)`, and the privacy and terms pages. Next 16 renamed middleware to proxy, so session checks live in `src/proxy.ts`.
 - **Server first.** Pages are async server components that wrap their work in `withHousehold`, read through `src/lib/queries` and pass plain data to client components beside them. Mutations are server actions in `src/lib/actions`, or a fetch to an API route for Plaid, settings, alerts, chat, invites and account data.
 - **The heavy maths runs in the browser.** The projection engine and its 500-run Monte Carlo run in the browser as controls change, and on the server for the first render. They are seeded, so both agree.
-- **Components.** `src/components/ui` holds shadcn components (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`) and app primitives for money, freshness and the tax year. Charts use `recharts`; icons `lucide-react`; themes `next-themes`; animation helpers `tw-animate-css`. Small hooks live in `src/lib/hooks`, and the `cn()` class helper in `src/lib/utils.ts`.
+- **Components.** `src/components/ui` holds shadcn components (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`) and app primitives for money, freshness and the tax year. Charts use `recharts`; icons `lucide-react`; themes `next-themes`; animation helpers `tw-animate-css`. Type is the device's system font, with no web font loaded, sized on Apple devices from the person's text-size setting; motion that follows a finger uses `src/lib/motion`, a small spring module in Apple's terms (ADR-033). Small hooks live in `src/lib/hooks`, and the `cn()` class helper in `src/lib/utils.ts`.
 - **Chat.** The assistant panel uses `@ai-sdk/react` and streams from `/api/chat`. `src/lib/agents` holds only its message type; the agent itself is configured in the route.
 - **Phones first.** Layouts use the dynamic viewport height and safe-area insets, inputs are 16px so iOS does not zoom, and pinch zoom stays on. CI checks the layout on two iPhones and a Pixel.
 - **Notifications.** `public/sw.js` is a service worker that only shows pushes and opens the app when one is tapped; it caches nothing. Settings turns notifications on per device from a tap, which iOS requires, and on iPhone only for the app added to the Home Screen (ADR-032).
@@ -182,6 +182,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 | `src/lib/projections` | Inputs to the engine: households, accounts, saved settings, Monte Carlo, balances at retirement |
 | `src/lib/planning-inputs.ts` | The three inputs a projection cannot run without |
 | `src/lib/tax` | The tax table: shape, figures built into the code, seed rows and the loader |
+| `src/lib/motion` | Springs in Apple's terms (response and damping ratio), flick projection and rubber-banding |
 | `src/lib/net-worth` | Loading and composing net worth, each liability once |
 | `src/lib/notifications` | Push notifications: the seven kinds and their rules, a person's devices, and sending each event once |
 | `src/lib/goals` | Goal progress over linked items |
@@ -1019,3 +1020,4 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-10-23 · ADR-032: push notifications by web push, each event once, never an amount; a notification flow, the push services, `web-push`, three environment variables, `/api/notifications` and `src/lib/notifications` added · Claude
 - 2026-12-21 · ADR-033: the Apple-style redesign in five phases, behind a CI check that no capability goes missing · Claude
 - 2026-12-21 · CI: the browser job pinned to Ubuntu 24.04, since Playwright 1.56 cannot install WebKit on 26.04 (#89) · Claude
+- 2026-12-21 · Phase 1 of the redesign (#84): the system font, Apple's grouped colours, accessibility settings honoured app-wide, and `src/lib/motion` · Claude

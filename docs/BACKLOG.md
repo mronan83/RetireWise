@@ -663,24 +663,13 @@ The goals half was fixed on 23 Oct: while the dashboard streams in, React stages
 
 Notifications are built (#82) and send nothing until RetireWise has a key pair. Generate one with `npx web-push generate-vapid-keys`; in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from it, and `OPERATOR_EMAIL` to the email you sign in with; apply migration 0021; release. Then turn notifications on in Settings on your installed iPhone app and send a test. Once one arrives, FR-ONB-06 can move to Verified.
 
-### 84. Redesign, phase 1: type, colour and accessibility foundations
-
-- Type: Gap
-- Priority: P2
-- Effort: M
-- Severity: Low
-- Blocker: None
-- Source: The owner, 21 Dec, NFR-UX-04; [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-
-Apple's system font in place of Geist, sized from the phone's text-size setting (`-apple-system-body`), with tracking that tightens as type grows; the prototype's colour tokens for light and dark; support for Reduce Motion, Reduce Transparency and Increase Contrast; and a small spring module (Apple's response and damping ratio), with press feedback on touch-down. No screen loses anything (NFR-UX-05).
-
 ### 85. Redesign, phase 2: the app shell
 
 - Type: Gap
 - Priority: P2
 - Effort: M
 - Severity: Low
-- Blocker: #84
+- Blocker: None
 - Source: NFR-UX-04
 
 On phones, a floating translucent tab bar for the four most used places and a More tab for every other page, so every page the sidebar reaches stays one or two taps away; the hamburger sheet goes only once each of its links has a place, recorded in `e2e/capabilities/moved.json`. Translucent navigation bars with large titles; drawing under the status bar; page transitions through Safari's view transitions. Desktop keeps the sidebar.
@@ -750,6 +739,14 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 84. Redesign, phase 1: type, colour and accessibility foundations
+
+- Type: Gap
+- Closed: 2026-12-21
+- In: PR 16
+
+The system font in place of Geist, with no web font loaded, and on Apple devices sized from the person's text-size setting (`-apple-system-body`); figures set in it with fixed-width digits, code still monospace; tighter tracking on large headings; grouped grey surfaces with white cards, black and charcoal at night, and an indigo tint from the app icon; Reduce Motion, Reduce Transparency and Increase Contrast honoured everywhere, with spinners kept turning as status; press feedback on touch-down; and `src/lib/motion/spring.ts`, Apple's response and damping ratio, first used to spring pull to refresh's indicator home. Proved by `scripts/test-spring.ts`; the capability check passed, so nothing was lost.
 
 ### 82. Push notifications
 
