@@ -902,10 +902,12 @@ The stated targets are up to 24 hours of data lost (RPO) and four hours to resto
 ### NFR-DEL-04. Schema changes are released with the code that needs them
 
 - Priority: Must
-- Status: Partial
-- Enforced by: `drizzle.config.ts`
+- Status: Verified
+- Enforced by: `scripts/release-migrate.ts`, `vercel.json`, `drizzle.config.ts`
 - Source: [Delivery review G2](https://claude.ai/artifact/Eo9g6bEnWFi9TBoSPwohPk)
-- Backlog: #6
+- Verified by: `scripts/release-migrate.ts`
+
+Since 21 Dec the production build applies pending migrations before it builds the app, using the connection Vercel already holds, and a failed migration stops the build, so production keeps the code it had. Preview builds never migrate. CI creates its database through the same step, so every run proves it builds the schema from nothing.
 
 ### NFR-DEL-05. Code that nothing uses is removed
 
@@ -2174,3 +2176,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-10-23 · Q11 answered: seven kinds of push notification. FR-ONB-06 built as F-52, Partial, checked by `scripts/test-notifications.ts` and `scripts/test-notification-delivery.ts`; GAP-49 (#83) holds it until the key pair is set and a real device receives one · Claude
 - 2026-12-21 · From the owner: NFR-UX-04 (the Apple-style redesign) as Planned with backlog #84–#88, and NFR-UX-05 (the redesign removes nothing) as Verified by `e2e/capability-parity.spec.ts` against a baseline of 385 capabilities taken before any screen changed · Claude
 - 2026-12-21 · NFR-UX-04 to Partial: phase 1 of the redesign (#84) is in, verified by `scripts/test-spring.ts` and by the capability check passing (NFR-UX-05) · Claude
+- 2026-12-21 · NFR-DEL-04 Verified: the production build applies migrations (#6 closed, ADR-034), and CI creates its database through the same step. It applies migration 0021, missing in production since 23 Oct, on the next release · Claude

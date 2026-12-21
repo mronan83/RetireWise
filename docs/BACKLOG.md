@@ -79,17 +79,6 @@ Commit `70fa40e` moved Liabilities from `required_if_supported_products` to `add
 
 `pnpm deploy:prod <older sha>` builds the old commit again, which takes about two minutes. Vercel can point production back at the previous build in seconds. Add `pnpm deploy:prod --rollback`.
 
-### 6. Schema changes are applied by hand, outside the release
-
-- Type: Gap
-- Priority: P2
-- Effort: M
-- Severity: High
-- Blocker: Your decision: where the production database credential lives for the release (see #15)
-- Source: [Delivery review G2](https://claude.ai/artifact/Eo9g6bEnWFi9TBoSPwohPk)
-
-`pnpm db:migrate` runs against whatever database a machine's `.env.local` names. It is not gated, not ordered with the code it serves, and has no down migrations. Production had 20 of 20 on 21 Sep. Migrations 0020 (PR 12) and 0021 (PR 14) are each applied before their release; `/api/health` now fails when the database lacks a column the code reads, so a release that goes out first is caught at once. The dry run should list pending migrations and the release should apply them before switching traffic, under one rule: a migration must work with the code already live.
-
 ### 7. Previews have no data of their own
 
 - Type: Gap
@@ -182,7 +171,7 @@ There is no Plaid update mode, so reconnecting runs a new link and creates a new
 - Blocker: None
 - Source: [Delivery review G2, G6](https://claude.ai/artifact/Eo9g6bEnWFi9TBoSPwohPk)
 
-`pnpm deploy:prod` runs wherever it is started, with a Vercel token that covers all six projects in the team. A GitHub Actions release workflow, started by name on your word, would keep secrets in GitHub and leave a log of every release. It is also the natural home for the production database credential that #6 needs.
+`pnpm deploy:prod` runs wherever it is started, with a Vercel token that covers all six projects in the team. A GitHub Actions release workflow, started by name on your word, would keep secrets in GitHub and leave a log of every release. Migrations no longer need the credential here: the production build applies them (#6).
 
 ### 16. main is unprotected
 
@@ -299,7 +288,7 @@ These routes query as the table owner, so row-level security does not apply and 
 - Blocker: None
 - Source: Requirements traceability, GAP-07
 
-The `WITH CHECK` on memberships does not tie the household to an accepted invite, and nothing makes an account's membership unique, so a second one would make which household loads unpredictable. No code path does either today. Needs a migration, so it ships with or after #6.
+The `WITH CHECK` on memberships does not tie the household to an accepted invite, and nothing makes an account's membership unique, so a second one would make which household loads unpredictable. No code path does either today. Needs a migration, which the release now applies (#6).
 
 ### 35. A member cannot leave a household, and an owner cannot remove one
 
@@ -721,13 +710,13 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
-- #4 and #5 are small and make every later release safer. Ship them before #6 changes what a release does.
-- #6 waits on where the production database credential lives. #15 answers that, so decide it early even though building it can wait.
+- #4 and #5 are small and make every later release safer.
+- #6 is done (21 Dec): releases apply their own migrations.
 - #3, #2 and #1 need you, not code. If #3 fails, send the error line under the button.
 - #11–#14 touch the same Plaid flow and can ship as one PR. None of them changes an existing connection.
 - #28 and #45 are done (2–3 Oct): erasure does what the privacy page says, and the page names every recipient. When #33 lands, the page's restricted-role sentence changes with it.
 - #29 and #30 are one piece of work once you answer Q9. #31 touches the same engine, so it follows them.
-- #32, #33, #34, #36 and #37 are small security fixes that can ship together; #34 needs a migration, so it rides with #6.
+- #32, #33, #34, #36 and #37 are small security fixes that can ship together; #34 needs a migration, which the release applies.
 - #53 is the quickest real risk reduction on the list: two settings, no code.
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
@@ -739,6 +728,14 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 6. Schema changes are applied by hand, outside the release
+
+- Type: Gap
+- Closed: 2026-12-21
+- In: PR 16
+
+The production build now applies pending migrations first (`scripts/release-migrate.ts`, run by `pnpm run vercel-build`), with the connection Vercel already holds, so no person or session handles the database password and the credential question (#15) no longer blocks it. A failed migration fails the build, and a build that has not finished never takes traffic. Preview builds never migrate. Prompted by migration 0021, which reached production two months after its code: export and erasure were broken meanwhile. CI builds its database the same way. Still open: a dry run that lists pending migrations before the release.
 
 ### 84. Redesign, phase 1: type, colour and accessibility foundations
 

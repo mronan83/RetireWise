@@ -244,8 +244,12 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps webkit chromium
 
+      # Through the same step a production release uses to migrate, so every
+      # run proves it can build the schema from nothing (#6, ADR-034).
       - name: Create the schema
-        run: pnpm db:migrate:ci
+        run: pnpm exec tsx scripts/release-migrate.ts
+        env:
+          RELEASE_MIGRATE: "1"
 
       - name: Seed the demo household
         run: pnpm db:seed-demo:ci
