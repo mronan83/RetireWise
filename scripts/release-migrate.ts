@@ -49,7 +49,10 @@ async function main() {
 }
 
 main().catch((e) => {
-  // Never the connection string: only what went wrong.
-  console.error("Migrations failed; the release stops here.", e instanceof Error ? e.message : e);
+  // Never the connection string: only what went wrong. Drizzle wraps the
+  // database's own error, which says why (its code, message and detail).
+  const cause = (e as { cause?: { code?: string; message?: string; detail?: string; hint?: string } })?.cause;
+  console.error("Migrations failed; the release stops here.", e instanceof Error ? e.message.split("\n")[0] : e);
+  if (cause) console.error("Database said:", cause.code ?? "", cause.message ?? "", cause.detail ?? "", cause.hint ?? "");
   process.exit(1);
 });
