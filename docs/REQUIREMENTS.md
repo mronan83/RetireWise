@@ -902,10 +902,12 @@ The stated targets are up to 24 hours of data lost (RPO) and four hours to resto
 ### NFR-DEL-04. Schema changes are released with the code that needs them
 
 - Priority: Must
-- Status: Partial
-- Enforced by: `drizzle.config.ts`
+- Status: Verified
+- Enforced by: `scripts/release-migrate.ts`, `vercel.json`, `drizzle.config.ts`
 - Source: [Delivery review G2](https://claude.ai/artifact/Eo9g6bEnWFi9TBoSPwohPk)
-- Backlog: #6
+- Verified by: `scripts/release-migrate.ts`
+
+Since 21 Dec the production build applies pending migrations before it builds the app, using the connection Vercel already holds, and a failed migration stops the build, so production keeps the code it had. Preview builds never migrate. CI creates its database through the same step, so every run proves it builds the schema from nothing.
 
 ### NFR-DEL-05. Code that nothing uses is removed
 
@@ -956,9 +958,13 @@ The scope is Q8.
 ### NFR-UX-04. On an iPhone, RetireWise looks and moves like an Apple app
 
 - Priority: Should
-- Status: Planned
+- Status: Partial
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-- Backlog: #84, #85, #86, #87, #88
+- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`
+- Verified by: `scripts/test-spring.ts`
+- Backlog: #85, #86, #87, #88
+
+Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
 Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
 
@@ -2169,3 +2175,5 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-10-23 · From the owner: FR-ONB-05 (refresh by pulling down or with a button), delivered as Verified by `e2e/refresh.spec.ts` and `scripts/test-refresh.ts` and added to F-47; FR-ONB-06 (push notifications) added as Planned, with Q11 for which events and who, and backlog #82 · Claude
 - 2026-10-23 · Q11 answered: seven kinds of push notification. FR-ONB-06 built as F-52, Partial, checked by `scripts/test-notifications.ts` and `scripts/test-notification-delivery.ts`; GAP-49 (#83) holds it until the key pair is set and a real device receives one · Claude
 - 2026-12-21 · From the owner: NFR-UX-04 (the Apple-style redesign) as Planned with backlog #84–#88, and NFR-UX-05 (the redesign removes nothing) as Verified by `e2e/capability-parity.spec.ts` against a baseline of 385 capabilities taken before any screen changed · Claude
+- 2026-12-21 · NFR-UX-04 to Partial: phase 1 of the redesign (#84) is in, verified by `scripts/test-spring.ts` and by the capability check passing (NFR-UX-05) · Claude
+- 2026-12-21 · NFR-DEL-04 Verified: the production build applies migrations (#6 closed, ADR-034), and CI creates its database through the same step. It applies migration 0021, missing in production since 23 Oct, on the next release · Claude

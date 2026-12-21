@@ -142,7 +142,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 - **App Router.** Pages live under `src/app`: a public landing page, sign-in and sign-up, the signed-in pages under `src/app/(dashboard)`, and the privacy and terms pages. Next 16 renamed middleware to proxy, so session checks live in `src/proxy.ts`.
 - **Server first.** Pages are async server components that wrap their work in `withHousehold`, read through `src/lib/queries` and pass plain data to client components beside them. Mutations are server actions in `src/lib/actions`, or a fetch to an API route for Plaid, settings, alerts, chat, invites and account data.
 - **The heavy maths runs in the browser.** The projection engine and its 500-run Monte Carlo run in the browser as controls change, and on the server for the first render. They are seeded, so both agree.
-- **Components.** `src/components/ui` holds shadcn components (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`) and app primitives for money, freshness and the tax year. Charts use `recharts`; icons `lucide-react`; themes `next-themes`; animation helpers `tw-animate-css`. Small hooks live in `src/lib/hooks`, and the `cn()` class helper in `src/lib/utils.ts`.
+- **Components.** `src/components/ui` holds shadcn components (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`) and app primitives for money, freshness and the tax year. Charts use `recharts`; icons `lucide-react`; themes `next-themes`; animation helpers `tw-animate-css`. Type is the device's system font, with no web font loaded, sized on Apple devices from the person's text-size setting; motion that follows a finger uses `src/lib/motion`, a small spring module in Apple's terms (ADR-033). Small hooks live in `src/lib/hooks`, and the `cn()` class helper in `src/lib/utils.ts`.
 - **Chat.** The assistant panel uses `@ai-sdk/react` and streams from `/api/chat`. `src/lib/agents` holds only its message type; the agent itself is configured in the route.
 - **Phones first.** Layouts use the dynamic viewport height and safe-area insets, inputs are 16px so iOS does not zoom, and pinch zoom stays on. CI checks the layout on two iPhones and a Pixel.
 - **Notifications.** `public/sw.js` is a service worker that only shows pushes and opens the app when one is tapped; it caches nothing. Settings turns notifications on per device from a tap, which iOS requires, and on iPhone only for the app added to the Home Screen (ADR-032).
@@ -182,6 +182,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 | `src/lib/projections` | Inputs to the engine: households, accounts, saved settings, Monte Carlo, balances at retirement |
 | `src/lib/planning-inputs.ts` | The three inputs a projection cannot run without |
 | `src/lib/tax` | The tax table: shape, figures built into the code, seed rows and the loader |
+| `src/lib/motion` | Springs in Apple's terms (response and damping ratio), flick projection and rubber-banding |
 | `src/lib/net-worth` | Loading and composing net worth, each liability once |
 | `src/lib/notifications` | Push notifications: the seven kinds and their rules, a person's devices, and sending each event once |
 | `src/lib/goals` | Goal progress over linked items |
@@ -491,7 +492,7 @@ sequenceDiagram
 2. It reads which commit production actually serves, and stops if it is already live.
 3. It builds that commit through the Vercel API, or follows a build of it already under way, and waits up to 15 minutes.
 4. It waits up to 90 seconds for production to serve the new build, then requires the health check to pass. The health check fails when the database lacks a column the code reads, and the release then says to apply the migration or roll back.
-5. Only then does it build the published pages, which describe what is now live. Migrations are applied separately (#6).
+5. Only then does it build the published pages, which describe what is now live. Pending migrations are applied by the production build itself, before the app is built: a failed migration fails the build, so the address never moves (ADR-034).
 
 ```mermaid
 sequenceDiagram
@@ -542,6 +543,7 @@ Environment variables, by name only. Values live in Vercel and in each developer
 | Billing, dormant | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLUS_MONTHLY`, `NEXT_PUBLIC_APP_URL`, `VERCEL_PROJECT_PRODUCTION_URL` | Billing switches on only when both Stripe keys are set; the last is set by Vercel |
 | Push notifications | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `OPERATOR_EMAIL` | The key pair that signs every push; without both keys notifications are off. The email names the one person told when a scheduled job fails |
 | Release | `VERCEL_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN` | Read by `pnpm deploy:prod` |
+| Migrations | `VERCEL_ENV`, `RELEASE_MIGRATE` | The build applies migrations only when Vercel says it is a production build, or when CI sets the second to build its test database |
 | Tests | `CI`, `PORT`, `E2E_BASE_URL` | Read by `playwright.config.ts` |
 
 ## Delivery, quality and operations
@@ -649,12 +651,12 @@ The assistant, the price refresh, billing status and the household routes are is
 
 With no encryption key set, rotating or leaking the cron secret breaks or exposes every stored AI key.
 
-### Schema changes are applied by hand, and the generator is out of step
+### The migration generator is out of step
 
-- Backlog: #6, #60
+- Backlog: #60
 - Severity: Medium
 
-Migrations are not released with the code that needs them, and generating the next one today would repeat five that already ran. A release that reaches the database before its migration now fails the health check at once rather than on the first page that reads the new column, but it is still live until it is rolled back.
+Releases apply their own migrations (ADR-034), but generating the next one today would repeat five that were written by hand. A migration must still work with the code already live, since the build applies it before the new code takes traffic; nothing checks that rule but review.
 
 ### A missing database variable would move production to the old database
 
@@ -1006,6 +1008,15 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - Consequences: A redesign that would have quietly dropped a control fails CI instead. The record covers what a page shows without opening anything; dialogs are added before they become sheets. Renaming a control costs a line in a file, on purpose. The phone layout suites still apply to every phase.
 - Evidence: `e2e/capability-parity.spec.ts`, `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`
 
+### ADR-034. The production build applies migrations
+
+- Status: Accepted
+- Decided: 2026-12-21
+- Context: Migrations were applied by hand, outside the release (#6). Migration 0021 reached production two months after its code, and export and erasure were broken meanwhile. The fix waited on where the database credential should live (#15). The owner asked for the migration to be made without them.
+- Decision: `pnpm run vercel-build`, named as the build command in `vercel.json`, runs `scripts/release-migrate.ts` before `next build`. In a production build it applies pending migrations with drizzle's migrator, in one transaction, using the connection Vercel already holds; in any other build it does nothing, because previews can reach the production database (#1). It uses the same record as `pnpm db:migrate`, so a migration already applied by hand is skipped, and migrations from 0020 on are written to be safe to run twice. CI creates its database through the same step. Applying it from this session with the password read out of Vercel was the alternative, and was refused: it would have put the production credential in a transcript.
+- Consequences: The credential stays where it was, read only by the production build. A failed migration fails the build, and production keeps the code it had. A migration runs before its code takes traffic, so it must work with the code already live. Rolling back code does not roll back a migration.
+- Evidence: `scripts/release-migrate.ts`, `vercel.json`, `package.json`, `.github/workflows/ci.yml`
+
 ## Change log
 
 - 2026-10-03 · Rewritten from the code: principles, system context, frontend, identity and households, server logic, nine key flows, environments, delivery, quality attributes, thirteen risks and twenty-six decision records. The inventory is generated, `pnpm arch:check` keeps the two in step, and the stale data-flow document is replaced by the key flows · Claude
@@ -1019,3 +1030,5 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-10-23 · ADR-032: push notifications by web push, each event once, never an amount; a notification flow, the push services, `web-push`, three environment variables, `/api/notifications` and `src/lib/notifications` added · Claude
 - 2026-12-21 · ADR-033: the Apple-style redesign in five phases, behind a CI check that no capability goes missing · Claude
 - 2026-12-21 · CI: the browser job pinned to Ubuntu 24.04, since Playwright 1.56 cannot install WebKit on 26.04 (#89) · Claude
+- 2026-12-21 · Phase 1 of the redesign (#84): the system font, Apple's grouped colours, accessibility settings honoured app-wide, and `src/lib/motion` · Claude
+- 2026-12-21 · ADR-034: the production build applies migrations (#6 closed); the manual-migration risk narrowed to the generator (#60) · Claude

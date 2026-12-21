@@ -1,4 +1,5 @@
 {
+  "buildCommand": "pnpm run vercel-build",
   "crons": [
     {
       "path": "/api/cron/snapshot",

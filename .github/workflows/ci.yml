@@ -108,6 +108,10 @@ jobs:
       # nothing. The gesture itself is driven in e2e/refresh.spec.ts.
       - run: pnpm exec tsx scripts/test-refresh.ts
 
+      # Spring motion (ADR-033): arrives, overshoots only when asked, keeps
+      # its velocity when re-aimed, and projects a flick as Apple does.
+      - run: pnpm exec tsx scripts/test-spring.ts
+
       # What RetireWise notifies about and when (Q11): who may choose which
       # kind, the $1,000 withdrawal rule, the yearly deadlines, and that no
       # message carries an amount.
@@ -240,8 +244,12 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps webkit chromium
 
+      # Through the same step a production release uses to migrate, so every
+      # run proves it can build the schema from nothing (#6, ADR-034).
       - name: Create the schema
-        run: pnpm db:migrate:ci
+        run: pnpm exec tsx scripts/release-migrate.ts
+        env:
+          RELEASE_MIGRATE: "1"
 
       - name: Seed the demo household
         run: pnpm db:seed-demo:ci
