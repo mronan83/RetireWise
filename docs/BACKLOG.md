@@ -718,6 +718,17 @@ All fourteen signed-in pages restyled: inset grouped lists, large figures set by
 
 A badge on the installed app's icon for unread alerts (the Badging API), the share sheet for reports where Safari offers it, and Face ID sign-in through passkeys if Supabase Auth supports them; if it does not, this item says so and goes no further.
 
+### 89. Upgrade Playwright so the browser tests run on current Ubuntu
+
+- Type: Tech Debt
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: PR 15's CI, 21 Dec
+
+GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.56.1 cannot install WebKit there ("Playwright does not support webkit on ubuntu26.04-x64"), so the browser job failed before any test ran. The job is pinned to `ubuntu-24.04` to keep CI working. Upgrade `@playwright/test` to a release that supports 26.04, check the three phone projects still pass, then unpin. GitHub retires old images on a schedule, so this has a deadline.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
