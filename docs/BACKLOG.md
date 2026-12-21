@@ -663,6 +663,61 @@ The goals half was fixed on 23 Oct: while the dashboard streams in, React stages
 
 Notifications are built (#82) and send nothing until RetireWise has a key pair. Generate one with `npx web-push generate-vapid-keys`; in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from it, and `OPERATOR_EMAIL` to the email you sign in with; apply migration 0021; release. Then turn notifications on in Settings on your installed iPhone app and send a test. Once one arrives, FR-ONB-06 can move to Verified.
 
+### 84. Redesign, phase 1: type, colour and accessibility foundations
+
+- Type: Gap
+- Priority: P2
+- Effort: M
+- Severity: Low
+- Blocker: None
+- Source: The owner, 21 Dec, NFR-UX-04; [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
+
+Apple's system font in place of Geist, sized from the phone's text-size setting (`-apple-system-body`), with tracking that tightens as type grows; the prototype's colour tokens for light and dark; support for Reduce Motion, Reduce Transparency and Increase Contrast; and a small spring module (Apple's response and damping ratio), with press feedback on touch-down. No screen loses anything (NFR-UX-05).
+
+### 85. Redesign, phase 2: the app shell
+
+- Type: Gap
+- Priority: P2
+- Effort: M
+- Severity: Low
+- Blocker: #84
+- Source: NFR-UX-04
+
+On phones, a floating translucent tab bar for the four most used places and a More tab for every other page, so every page the sidebar reaches stays one or two taps away; the hamburger sheet goes only once each of its links has a place, recorded in `e2e/capabilities/moved.json`. Translucent navigation bars with large titles; drawing under the status bar; page transitions through Safari's view transitions. Desktop keeps the sidebar.
+
+### 86. Redesign, phase 3: sheets, springs and switches
+
+- Type: Gap
+- Priority: P2
+- Effort: M
+- Severity: Low
+- Blocker: #85
+- Source: NFR-UX-04
+
+First, extend the capability record to every dialog's fields and actions. Then, on phones, dialogs become bottom sheets that follow the finger, project a flick and can be grabbed mid-motion, with the page scaling back behind them; pull to refresh gains rubber-banding and a spring; settings switches become Safari's native switch, which carries haptics on iOS 18; choices of two or three become segmented controls. Every field and action keeps its place in the sheet.
+
+### 87. Redesign, phase 4: every screen
+
+- Type: Gap
+- Priority: P2
+- Effort: L
+- Severity: Low
+- Blocker: #86
+- Source: NFR-UX-04
+
+All fourteen signed-in pages restyled: inset grouped lists, large figures set by hierarchy, empty states that say what to do, charts that respect Reduce Motion. Done one or two pages per pull request, each passing the capability check and the phone layout suites.
+
+### 88. Redesign, phase 5: iPhone features
+
+- Type: Gap
+- Priority: P3
+- Effort: M
+- Severity: Low
+- Blocker: #87
+- Source: NFR-UX-04
+
+A badge on the installed app's icon for unread alerts (the Badging API), the share sheet for reports where Safari offers it, and Face ID sign-in through passkeys if Supabase Auth supports them; if it does not, this item says so and goes no further.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
@@ -677,6 +732,7 @@ Notifications are built (#82) and send nothing until RetireWise has a key pair. 
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Migration 0021 should be applied before any of it, since production is degraded until it is.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
