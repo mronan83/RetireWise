@@ -953,6 +953,25 @@ The devices tested are iPhone SE and iPhone 13 (WebKit) and Pixel 7 (Chromium).
 
 The scope is Q8.
 
+### NFR-UX-04. On an iPhone, RetireWise looks and moves like an Apple app
+
+- Priority: Should
+- Status: Planned
+- Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
+- Backlog: #84, #85, #86, #87, #88
+
+Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
+
+### NFR-UX-05. The redesign removes or reduces no feature or capability
+
+- Priority: Must
+- Status: Verified
+- Source: The owner, 21 Dec 2026: "Make sure no features and capabilities are removed, reduced, or removed as a result of the overhaul."
+- Enforced by: `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`
+- Verified by: `e2e/capability-parity.spec.ts`
+
+Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist. Dialogs' contents are added to the record before any dialog becomes a sheet (#86).
+
 ### NFR-PERF-01. Long jobs are bounded and never overload a provider
 
 - Priority: Should
@@ -2149,3 +2168,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-10-06 · GAP-46 and GAP-47 closed by #77 and #78: each price keeps the time it was struck and the previous session's close, freshness counts market days, and the daily change credits each move to its own day. FR-INV-07 restated to say so, verified by `scripts/test-performance.ts` and `scripts/test-freshness.ts`; F-17 now checked by `scripts/test-freshness.ts` and `scripts/test-cost-basis.ts`. The health check fails when the database lacks a column the code reads (NFR-OPS-02, F-45, checked by `scripts/test-account-data.ts`). Fixing #78 opened GAP-48 (#80): the evening snapshot still records funds a day behind. · Claude
 - 2026-10-23 · From the owner: FR-ONB-05 (refresh by pulling down or with a button), delivered as Verified by `e2e/refresh.spec.ts` and `scripts/test-refresh.ts` and added to F-47; FR-ONB-06 (push notifications) added as Planned, with Q11 for which events and who, and backlog #82 · Claude
 - 2026-10-23 · Q11 answered: seven kinds of push notification. FR-ONB-06 built as F-52, Partial, checked by `scripts/test-notifications.ts` and `scripts/test-notification-delivery.ts`; GAP-49 (#83) holds it until the key pair is set and a real device receives one · Claude
+- 2026-12-21 · From the owner: NFR-UX-04 (the Apple-style redesign) as Planned with backlog #84–#88, and NFR-UX-05 (the redesign removes nothing) as Verified by `e2e/capability-parity.spec.ts` against a baseline of 385 capabilities taken before any screen changed · Claude

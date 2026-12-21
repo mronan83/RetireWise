@@ -546,7 +546,7 @@ Environment variables, by name only. Values live in Vercel and in each developer
 
 ## Delivery, quality and operations
 
-- **CI.** `.github/workflows/ci.yml` runs on pull requests and on pushes to main, in two jobs (ADR-030). Pushes to other branches run nothing until they have a pull request. "Lint and types" runs lint, the type check, the static guards (tenant scope, protected routes), the document checks (backlog, requirements, architecture, data model, how it works, each with a rule that a pull request updates them) and every check of pure logic. "Mobile layout" starts Postgres, migrates and seeds it, runs the database checks (isolation, invites, export and erasure, onboarding), builds the app and runs the browser tests on three phones. The Playwright browsers and Next's build cache are cached between runs.
+- **CI.** `.github/workflows/ci.yml` runs on pull requests and on pushes to main, in two jobs (ADR-030). Pushes to other branches run nothing until they have a pull request. "Lint and types" runs lint, the type check, the static guards (tenant scope, protected routes), the document checks (backlog, requirements, architecture, data model, how it works, each with a rule that a pull request updates them) and every check of pure logic. "Mobile layout", pinned to Ubuntu 24.04 until Playwright is upgraded (#89), starts Postgres, migrates and seeds it, runs the database checks (isolation, invites, export and erasure, onboarding), builds the app and runs the browser tests on three phones. The Playwright browsers and Next's build cache are cached between runs.
 - **Branch protection.** None on main, so a direct push skips CI (#16). A release still refuses a commit whose CI is not green.
 - **Release.** `scripts/deploy-production.ts` and `scripts/lib/release.ts`, as in the release flow above. Rolling back is a release of an older commit, which rebuilds it (#5), and nothing shows which commit is live (#4).
 - **Published pages.** After a successful release, `pnpm deploy:prod` builds the backlog, requirements trace, technical architecture, data model and How RetireWise Works pages from the released commit, and Claude publishes them to their fixed addresses. The last of these bundles the projection engine with esbuild, a development dependency, so its calculators run the released code in the reader's browser.
@@ -595,7 +595,7 @@ Prices are batched and cached, the bank refresh runs three at a time within a ti
 
 - Checked by: `e2e/mobile-layout.spec.ts`, `e2e/mobile-overlays.spec.ts`
 
-Layouts and overlays are checked on two iPhones and a Pixel in CI. Desktop, keyboard and screen readers are not checked (Q8).
+Layouts and overlays are checked on two iPhones and a Pixel in CI. Desktop, keyboard and screen readers are not checked (Q8). Every signed-in page's capabilities are recorded, and CI fails when one goes missing (`e2e/capability-parity.spec.ts`, ADR-033).
 
 ### Cost
 
@@ -997,6 +997,15 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - Consequences: On iPhone, notifications reach only the app added to the Home Screen, iOS 16.4 or later. Nothing is sent until the key pair is set (#83). A withdrawal is known only after the morning bank refresh. A job that never starts cannot report itself; with no outside monitor (#2), that remains unwatched.
 - Evidence: `src/lib/notifications/kinds.ts`, `src/lib/notifications/send.ts`, `src/lib/notifications/devices.ts`, `public/sw.js`, `scripts/test-notifications.ts`, `scripts/test-notification-delivery.ts`
 
+### ADR-033. An Apple-style redesign in five phases, behind a capability guard
+
+- Status: Accepted
+- Decided: 2026-12-21
+- Context: The owner tried a [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS) and approved a redesign that makes RetireWise look and move like an Apple app on an iPhone (NFR-UX-04), on the condition that nothing it can do is removed or reduced (NFR-UX-05).
+- Decision: Five phases, each its own pull requests: foundations, the app shell, sheets and springs, every screen, iPhone features (#84–#88). Before any screen changed, every page's links, buttons, tabs, switches and fields were recorded, and CI fails when one goes missing; a move or rename must be recorded where a reviewer sees it. Motion uses a small spring module written for this, as in the prototype, rather than a motion library: about thirty lines in Apple's own terms (response and damping ratio), from the current value and velocity so every motion can be interrupted. Phones get a tab bar; a desktop keeps its sidebar.
+- Consequences: A redesign that would have quietly dropped a control fails CI instead. The record covers what a page shows without opening anything; dialogs are added before they become sheets. Renaming a control costs a line in a file, on purpose. The phone layout suites still apply to every phase.
+- Evidence: `e2e/capability-parity.spec.ts`, `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`
+
 ## Change log
 
 - 2026-10-03 · Rewritten from the code: principles, system context, frontend, identity and households, server logic, nine key flows, environments, delivery, quality attributes, thirteen risks and twenty-six decision records. The inventory is generated, `pnpm arch:check` keeps the two in step, and the stale data-flow document is replaced by the key flows · Claude
@@ -1008,3 +1017,5 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-10-09 · ADR-030: CI runs on pull requests and main only, with the browsers and Next's build cache cached, to cut GitHub Actions minutes · Claude
 - 2026-10-23 · ADR-031: refresh by button or pull re-reads the page's data; `src/components/app` added for the app-wide controls · Claude
 - 2026-10-23 · ADR-032: push notifications by web push, each event once, never an amount; a notification flow, the push services, `web-push`, three environment variables, `/api/notifications` and `src/lib/notifications` added · Claude
+- 2026-12-21 · ADR-033: the Apple-style redesign in five phases, behind a CI check that no capability goes missing · Claude
+- 2026-12-21 · CI: the browser job pinned to Ubuntu 24.04, since Playwright 1.56 cannot install WebKit on 26.04 (#89) · Claude

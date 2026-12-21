@@ -190,7 +190,10 @@ jobs:
 
   mobile:
     name: Mobile layout
-    runs-on: ubuntu-latest
+    # Pinned. ubuntu-latest became Ubuntu 26.04 in December 2026, where
+    # Playwright 1.56 cannot install WebKit, and WebKit is the engine this
+    # job exists for. Unpin once Playwright is upgraded (#89).
+    runs-on: ubuntu-24.04
     # Two WebKit projects and one Chromium against a real build; well inside
     # this, and a hang should fail rather than burn the hour.
     timeout-minutes: 20
