@@ -15,7 +15,11 @@ export const metadata: Metadata = {
     "Track, analyze, and model your retirement investments with AI-powered insights and recommendations.",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // Not "black-translucent". It puts the page under the clock, and since
+    // iOS 26 the phone blurs whatever is there, our own bar included. The
+    // style is read when the app is added to the Home Screen, so an app added
+    // before this change keeps the old one until it is added again.
+    statusBarStyle: "default",
     title: "RetireWise",
   },
   other: {
@@ -24,10 +28,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * The app declares `black-translucent` for standalone iOS, which puts the
- * status bar over the page, so the viewport has to cover the whole screen and
- * the layout has to respect the insets itself. Without `viewport-fit=cover`
- * the two settings disagree and content sits in a dead band under the notch.
+ * `viewport-fit=cover` lets the page reach the screen's edges, which is what
+ * makes the phone report how much of them it keeps for the clock and the home
+ * indicator. The bars make room for both themselves, whichever status-bar
+ * style the installed app was added with.
  *
  * No `maximumScale` or `userScalable`: pinch-zoom is how someone with poor
  * eyesight reads a number on a phone, and iOS auto-zoom is already avoided by

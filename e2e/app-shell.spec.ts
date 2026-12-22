@@ -38,6 +38,7 @@ test("every page the menu reached is one or two taps away", async ({ page }) => 
   const direct = await tabs(page).getByRole("link").evaluateAll((els) => els.map((e) => e.getAttribute("href")!));
   await tab(page, "More").click();
   await page.waitForURL("**/more");
+  await expect(page.locator("main ul a").first()).toBeVisible();
   const more = await page.locator("main ul a").evaluateAll((els) => els.map((e) => e.getAttribute("href")!));
   const reached = new Set([...direct, ...more]);
   expect(DASHBOARD_ROUTES.filter((r) => !reached.has(r)), "pages no tab or list leads to").toEqual([]);
@@ -97,25 +98,34 @@ test("pages change through a transition that says which way", async ({ page }) =
   const supported = await page.evaluate(() => {
     const doc = document as unknown as { startViewTransition?: (o: unknown) => unknown };
     if (!doc.startViewTransition) return false;
+    // Each direction, once its transition has finished.
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
     const real = doc.startViewTransition.bind(document);
     doc.startViewTransition = (o) => {
-      seen.push(...((o as { types?: string[] })?.types ?? []));
-      return real(o);
+      const transition = real(o) as { finished: Promise<unknown> };
+      transition.finished.finally(() => seen.push(...((o as { types?: string[] })?.types ?? [])));
+      return transition;
     };
     return true;
   });
+  // Paced like a person. A tap that lands while the last page is still sliding
+  // changes the page without a slide of its own (#92), which is as it should be.
+  const finished = async (...directions: string[]) => {
+    if (!supported) return;
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen))
+      .toEqual(directions);
+  };
   await tab(page, "More").click();
   await page.waitForURL("**/more");
+  await finished("nav-tab");
   await page.locator('main ul a[href="/help"]').click();
   await page.waitForURL("**/help");
+  await finished("nav-tab", "nav-forward");
   await page.getByRole("link", { name: "Back to More" }).click();
   await page.waitForURL("**/more");
-  if (!supported) return;
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen))
-    .toEqual(["nav-tab", "nav-forward", "nav-back"]);
+  await finished("nav-tab", "nav-forward", "nav-back");
 });
 
 test("a wide screen keeps the sidebar and has no tab bar", async ({ page }) => {
@@ -124,4 +134,75 @@ test("a wide screen keeps the sidebar and has no tab bar", async ({ page }) => {
   await expect(page.locator("aside").getByRole("link", { name: "Settings" })).toBeVisible();
   await page.goto("/settings", { waitUntil: "networkidle" });
   await expect(page.locator('[aria-label="Back to More"]')).toBeHidden();
+});
+
+/**
+ * Since iOS 26 an installed web app has its top edge blurred by the phone,
+ * over the top of whatever is there, unless a solid bar as wide as the screen
+ * is. None of these browsers draws that blur, so this checks what iOS looks
+ * for before it leaves the edge alone.
+ */
+test("both bars are solid and reach the edges", async ({ page }) => {
+  await page.goto("/projections", { waitUntil: "networkidle" });
+  for (const y of [0, 600]) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(400);
+    for (const slot of ["nav-bar", "tab-bar"]) {
+      const bar = await page.locator(`[data-slot="${slot}"]`).evaluate((el) => {
+        const css = getComputedStyle(el);
+        const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        ctx.fillStyle = css.backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        const box = el.getBoundingClientRect();
+        return {
+          alpha: ctx.getImageData(0, 0, 1, 1).data[3],
+          blur: css.backdropFilter || "none",
+          position: css.position,
+          sides: [Math.round(box.left), Math.round(window.innerWidth - box.right)],
+          edge: Math.round(el.matches('[data-slot="nav-bar"]') ? box.top : window.innerHeight - box.bottom),
+        };
+      });
+      expect(bar.alpha, `${slot} lets the page through, scrolled to ${y}`).toBe(255);
+      expect(bar.blur, `${slot} blurs what is behind it`).toBe("none");
+      expect(["sticky", "fixed"]).toContain(bar.position);
+      expect(bar.sides, `${slot} stops short of the sides`).toEqual([0, 0]);
+      expect(bar.edge, `${slot} stops short of its edge, scrolled to ${y}`).toBe(0);
+    }
+  }
+  const style = page.locator('meta[name="apple-mobile-web-app-status-bar-style"]');
+  await expect(style).toHaveAttribute("content", "default");
+});
+
+test("the bars make room for the clock and the home indicator", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can pretend to have a notch");
+  const top = 54;
+  const bottom = 34;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, {
+    insets: { top, topMax: top, bottom, bottomMax: bottom },
+  } as never);
+  await page.goto("/projections", { waitUntil: "networkidle" });
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.waitForTimeout(400);
+  const at = await page.evaluate(() => {
+    const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    return {
+      bar: rect('[data-slot="nav-bar"]').bottom,
+      button: rect('[data-slot="nav-bar"] button').top,
+      result: rect(".sticky-under-header").top,
+      label: rect('[data-slot="tab-bar"] a span').bottom,
+      height: window.innerHeight,
+    };
+  });
+  expect(at.bar, "the pretend notch did not take").toBe(top + 56);
+  expect(at.result, "the page shows through a gap under the bar").toBeLessThanOrEqual(at.bar);
+  expect(at.button, "a button sits under the clock").toBeGreaterThanOrEqual(top + 4);
+  expect(at.label, "a tab sits under the home indicator").toBeLessThanOrEqual(at.height - bottom);
+
+  // A sheet from the bottom edge owes the clock nothing.
+  await page.getByRole("button", { name: /^Market scenario/ }).click();
+  const gap = await page.locator('[data-slot="sheet-content"]').evaluate((el) =>
+    el.querySelector('[data-slot="sheet-title"]')!.getBoundingClientRect().top - el.getBoundingClientRect().top
+  );
+  expect(gap, "an empty band above the sheet's title").toBeLessThan(40);
 });

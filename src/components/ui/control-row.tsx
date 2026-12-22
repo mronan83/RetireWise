@@ -54,7 +54,7 @@ export function ControlRow({
         onClick={() => setOpen(true)}
         // 48px min height: a row that is merely visible is not the same as a
         // row that can be hit with a thumb.
-        className="-mx-1 flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition-colors active:bg-accent/50"
+        className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left transition-opacity active:opacity-50"
       >
         <span className="shrink-0 text-sm font-medium">{label}</span>
         <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">

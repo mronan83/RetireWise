@@ -674,6 +674,17 @@ A badge on the installed app's icon for unread alerts (the Badging API), the sha
 
 GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.56.1 cannot install WebKit there ("Playwright does not support webkit on ubuntu26.04-x64"), so the browser job failed before any test ran. The job is pinned to `ubuntu-24.04` to keep CI working. Upgrade `@playwright/test` to a release that supports 26.04, check the three phone projects still pass, then unpin. GitHub retires old images on a schedule, so this has a deadline.
 
+### 95. Confirm the iPhone no longer blurs the top bar
+
+- Type: Verify
+- Priority: P1
+- Effort: S
+- Severity: Medium
+- Blocker: Your iPhone, after the next release
+- Source: The owner's screenshot, 22 Dec, GAP-54
+
+Close and reopen the installed app and look at the title and buttons beside the clock. If they are still blurred, remove RetireWise from the Home Screen and add it again: the phone keeps the status-bar style an app had when it was added. Then sign in and turn notifications on again in Settings, since both may go with the old icon.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
@@ -695,6 +706,30 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 94. The bars on an iPhone are blurred, mis-sized and see-through
+
+- Type: Defect
+- Closed: 2026-12-22
+- In: PR 20
+
+Both bars are now solid and reach the edges of the screen. The top bar's height is counted from below the clock, so its buttons have room and nothing shows through beneath it. The tab bar sits on the bottom edge instead of floating over the page. The app no longer asks to be drawn under the clock, which is what makes iOS 26 blur the top of an installed app. Sheets lost the empty band above their titles, the page behind a sheet or dialog dims instead of blurring, and every page now shows a placeholder the moment its tab is tapped. `e2e/app-shell.spec.ts` checks what iOS looks for and pretends to have a notch. Whether the phone's own blur is gone is #95.
+
+### 93. Projection controls change nothing
+
+- Type: Defect
+- Closed: 2026-12-22
+- In: PR 20
+
+Two settings froze the rest. A glide path replaced the market scenario's return; now the scenario scales the glide path's, and the default scenario leaves it unchanged. A yearly withdrawal limit held every method, spending level and claiming age to the same withdrawal; now the page says the limit is deciding the result and what would happen without it, with a button to remove it and one to put it back. The figures kept on screen are the balance at retirement, the balance at the end, the share of spending paid for and the age savings last to, so every control moves at least one, and a plan that lasts by paying for less is amber, not green. The assistant is told the same. Two changes made within a second no longer lose the first when saved. Proved by `scripts/test-projection-controls.ts` and `e2e/projection-controls.spec.ts`.
+
+### 92. Going back sometimes skips its slide, and the test for it is unreliable
+
+- Type: Verify
+- Closed: 2026-12-22
+- In: PR 20
+
+The test, not the app. A tap that lands while the last page is still sliding changes the page at once without a slide of its own, which is right: the page matters more than the animation. The test tapped faster than a person can. It now waits for each slide to finish, and passed 80 times out of 80 where it had failed about once in 24.
 
 ### 91. Drop-downs show a stored value instead of its name
 

@@ -399,9 +399,11 @@ A debt secured against an asset replaces the loan typed onto that asset; it is n
 - Status: Verified
 - Source: `docs/USER-GUIDE.md:66`
 - Features: F-34
-- Verified by: `scripts/test-analytics.ts`, `scripts/test-projection-tax.ts`, `scripts/test-one-engine.ts`
+- Verified by: `scripts/test-analytics.ts`, `scripts/test-projection-tax.ts`, `scripts/test-one-engine.ts`, `scripts/test-projection-controls.ts`, `e2e/projection-controls.spec.ts`
 
 Spending is inflated from today, not from the year retirement starts. Withdrawals never fall below the required minimum distribution. Every screen and the assistant use this one tested engine, including for the odds that savings last (Q9).
+
+Every control changes a figure the page keeps on screen: the balance at retirement, the balance at the end, the share of spending paid for, and the age savings last to. When a yearly withdrawal limit overrides the others, the page says so and offers to remove it. A plan that lasts without paying for the spending entered is never shown as a plain success. Changes made together are saved together, and leaving the page saves the last one.
 
 ### FR-PLAN-05. Monte Carlo simulation gives the odds that savings last
 
@@ -409,9 +411,9 @@ Spending is inflated from today, not from the year retirement starts. Withdrawal
 - Status: Verified
 - Source: `docs/USER-GUIDE.md:70` ("500 simulated scenarios")
 - Features: F-34
-- Verified by: `scripts/test-one-engine.ts`
+- Verified by: `scripts/test-one-engine.ts`, `scripts/test-projection-controls.ts`
 
-The odds are the tested engine itself run against 500 simulated markets: one return a year around the market scenario's (or the glide path's) expected return and volatility. The markets come from a fixed seed, so the server and the browser, and the page and the assistant, give the same figure for the same inputs.
+The odds are the tested engine itself run against 500 simulated markets: one return a year around the market scenario's expected return and volatility, or the glide path's as that scenario scales them. The markets come from a fixed seed, so the server and the browser, and the page and the assistant, give the same figure for the same inputs.
 
 ### FR-PLAN-06. Compare what-if scenarios side by side
 
@@ -962,14 +964,15 @@ The scope is Q8.
 - Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `eslint.config.mjs`
 - Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
 - Backlog: #86, #87, #88
+- Gap: GAP-54
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
-Phase 2 is in (#85). Below desktop width a floating translucent tab bar holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is clear at the top of a page and turns translucent once content is under it; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
+Phase 2 is in (#85). Below desktop width a tab bar along the bottom edge holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is the page's own colour, with a line under it once content is beneath; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
 
 Two older defects found on the way are fixed (#90, #91): chart text is readable in both themes, at 4.5:1 or better, and a closed drop-down shows the name of its choice, never the value it stores.
 
-The whole of it: Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
+The whole of it: Apple's system font, sized by the phone's own text-size setting; solid bars, because the phone blurs a translucent one's own buttons (ADR-036); a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
 
 ### NFR-UX-05. The redesign removes or reduces no feature or capability
 
@@ -1323,8 +1326,8 @@ Merges by ticker, but with no date check or review: a position missing from the 
 - Group: Planning
 - Status: Partial
 - Requirements: FR-PLAN-04, FR-PLAN-05, FR-PLAN-09, FR-PLAN-10
-- Code: `src/app/(dashboard)/projections/page.tsx`, `src/app/(dashboard)/projections/interactive-controls.tsx`, `src/lib/utils/projection-scenarios.ts`, `src/lib/utils/glide-path.ts`, `src/lib/projections/build-accounts.ts`, `src/app/api/settings/projection-controls/route.ts`, `src/lib/projections/monte-carlo.ts`, `src/lib/projections/settings.ts`, `src/lib/projections/household.ts`, `src/lib/planning-inputs.ts`, `src/components/planning/missing-inputs.tsx`
-- Checks: `scripts/test-analytics.ts`, `scripts/test-projection-tax.ts`, `scripts/test-one-engine.ts`, `scripts/test-missing-inputs.ts`
+- Code: `src/app/(dashboard)/projections/page.tsx`, `src/app/(dashboard)/projections/interactive-controls.tsx`, `src/lib/utils/projection-scenarios.ts`, `src/lib/utils/glide-path.ts`, `src/lib/projections/build-accounts.ts`, `src/app/api/settings/projection-controls/route.ts`, `src/lib/projections/monte-carlo.ts`, `src/lib/projections/settings.ts`, `src/lib/projections/coverage.ts`, `src/lib/projections/save-controls.ts`, `src/lib/projections/household.ts`, `src/lib/planning-inputs.ts`, `src/components/planning/missing-inputs.tsx`
+- Checks: `scripts/test-analytics.ts`, `scripts/test-projection-tax.ts`, `scripts/test-one-engine.ts`, `scripts/test-missing-inputs.ts`, `scripts/test-projection-controls.ts`, `e2e/projection-controls.spec.ts`
 - Gap: GAP-33
 
 ### F-35. What-if scenarios
@@ -1439,7 +1442,7 @@ Both pages are marked as drafts that no lawyer has reviewed.
 - Group: Platform
 - Status: Verified
 - Requirements: NFR-UX-01, NFR-UX-02, FR-ONB-05
-- Code: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/nav-icons.ts`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`
+- Code: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/nav-icons.ts`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `src/app/(dashboard)/loading.tsx`, `src/components/theme-provider.tsx`, `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`
 - Checks: `e2e/app-shell.spec.ts`, `scripts/test-navigation.ts`, `e2e/mobile-overlays.spec.ts`, `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
 
 ### F-52. Push notifications
@@ -2043,6 +2046,36 @@ Found on 22 Dec while checking the app shell. The charts write their colours as 
 
 Found on 22 Dec while checking the app shell. A closed drop-down prints the value it holds: on Accounts the quick import shows an account's database ID, so nobody can tell which account a file is about to replace, and Settings shows `married_filing_jointly`. The names appear only while the list is open. Closed by #91: the shared control reads each name from its own list, and a check opens every form.
 
+### GAP-52. Projection controls that change nothing
+
+- Affects: FR-PLAN-04, FR-PLAN-05, F-34
+- Severity: High
+- Evidence: `src/lib/utils/glide-path.ts`, `src/lib/projections/settings.ts`, `src/app/(dashboard)/projections/interactive-controls.tsx`
+- Backlog: #93
+- Status: Closed 2026-12-22
+
+Reported by the owner. With a glide path on, the market scenario's return was ignored. With a yearly withdrawal limit set, every method, spending level and claiming age led to the same withdrawal. Together they left nothing for a control to move, and the page showed neither. Worse, it said "Lasts to 100" in green about a plan paying for part of the spending. Closed by #93.
+
+### GAP-53. The bars on a phone were the wrong size and see-through
+
+- Affects: NFR-UX-04, F-47
+- Severity: Medium
+- Evidence: `src/app/globals.css`, `src/components/dashboard/header.tsx`, `src/components/app/tab-bar.tsx`
+- Backlog: #94
+- Status: Closed 2026-12-22
+
+Reported by the owner. The top bar counted the space under the clock as part of its height, so its buttons were pushed against the clock and the page showed through a gap beneath it; the floating tab bar let the page show around and below it. No check pretended to have a notch, so none caught it. Closed by #94.
+
+### GAP-54. The iPhone's own blur over the top bar is not confirmed gone
+
+- Affects: NFR-UX-04
+- Severity: Medium
+- Evidence: `src/app/layout.tsx`, `src/app/globals.css`
+- Backlog: #95
+- Status: Open
+
+Since iOS 26 the phone blurs the top edge of an installed web app, over the app's own bar, unless a solid full-width bar is there and the app does not ask to sit under the clock. Both are now so, and a check holds them, but no browser in CI draws that blur. Only a real iPhone can confirm it.
+
 ## Open questions
 
 ### Q1. What would show each objective is met?
@@ -2202,3 +2235,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-22 · Phase 2 of the redesign (#85): NFR-UX-04 gains the tab bar, More, the navigation bar and page transitions, verified by `e2e/app-shell.spec.ts` and `scripts/test-navigation.ts`; F-47 covers them. GAP-50 and GAP-51 opened for two older defects found on the way (#90, #91) · Claude
 - 2026-12-22 · GAP-49: the notification key pair and the operator's email are set in production; what remains is a release and a test on a real device (#83) · Claude
 - 2026-12-22 · GAP-49 closed (#83): the owner confirmed the test notification on an iPhone, so FR-ONB-06 and F-52 move to Verified. GAP-50 and GAP-51 closed (#90, #91), verified by `e2e/chart-colours.spec.ts` and `e2e/select-names.spec.ts`, added to NFR-UX-04. NFR-UX-02's overlay check now also fails when a dialog's right side is cut off, as Add an Account's was · Claude
+- 2026-12-22 · From the owner: projection controls that change nothing, and bars that look wrong on an iPhone. GAP-52 closed (#93): FR-PLAN-04 now requires every control to move a figure on screen, a limit that overrides the others to say so, and a plan that lasts without paying for the spending not to look like a success, verified by `scripts/test-projection-controls.ts` and `e2e/projection-controls.spec.ts`. GAP-53 closed (#94), verified by `e2e/app-shell.spec.ts`, which now pretends to have a notch. GAP-54 opened (#95): the phone's own blur needs a real iPhone to confirm · Claude

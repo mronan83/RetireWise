@@ -22,11 +22,9 @@ export function DashboardHeader({
       data-slot="nav-bar"
       data-scrolled={scrolled}
       className={cn(
-        "safe-inset-top sticky top-0 z-30 flex min-h-14 items-center gap-1 border-b px-3 transition-colors duration-200 sm:gap-3 sm:px-4 lg:px-6",
-        // Clear over the top of a page, a material once content is under it.
-        // On the bar itself: a named element is all its children can see
-        // through to, so a layer inside it would have nothing to blur.
-        scrolled ? "bar-material" : "border-transparent"
+        "nav-bar sticky top-0 z-30 flex items-center gap-1 border-b bg-background px-3 transition-[border-color] duration-200 sm:gap-3 sm:px-4 lg:px-6",
+        // The page's own colour, so the bar is unseen until content is under it.
+        !scrolled && "border-transparent"
       )}
       style={{ viewTransitionName: "app-bar" }}
     >

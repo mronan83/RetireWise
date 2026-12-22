@@ -200,9 +200,6 @@ a[data-slot="button"]:active {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  .bar-material {
-    background-color: var(--card) !important;
-  }
 }
 
 /* Increase Contrast: borders and secondary text step up. */
@@ -292,25 +289,33 @@ a[data-slot="button"]:active {
 }
 
 /*
- * Sit directly beneath the app header, which is 3.5rem plus whatever the
- * device reserves at the top. Used by anything that stays on screen while the
- * page scrolls underneath it.
+ * The app shell (ADR-036).
+ *
+ * Both bars are solid and reach the edges of the screen. Since iOS 26 an
+ * installed web app has its top edge blurred by the phone itself unless a
+ * solid, full-width bar with no backdrop-filter is there, and that blur lands
+ * on top of the bar's own title and buttons. So no translucency here, however
+ * much it looks like the native thing.
  */
-@utility sticky-under-header {
-  position: sticky;
-  top: calc(3.5rem + env(safe-area-inset-top, 0px));
+:root {
+  /* The bar's own height below whatever the device reserves for its clock. */
+  --nav-bar-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+
+@utility nav-bar {
+  height: var(--nav-bar-height);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /*
- * The app shell (ADR-035).
- *
- * Bars are a translucent material with the page moving underneath, rather
- * than opaque strips the page stops at.
+ * Stay on screen directly beneath the header while the page scrolls. The same
+ * height as the header, from the same place: when the two were written
+ * separately they disagreed on a phone with a notch, and the page showed
+ * through the gap between them.
  */
-@utility bar-material {
-  background-color: color-mix(in oklab, var(--background) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+@utility sticky-under-header {
+  position: sticky;
+  top: var(--nav-bar-height);
 }
 
 /* An iPhone's large title below desktop width, the old size above it. */
@@ -325,39 +330,25 @@ a[data-slot="button"]:active {
 }
 
 /*
- * The floating tab bar. It sits just inside the home indicator's reserve
- * rather than wholly above it, which is where iOS puts its own. Labels are a
- * fixed size, as iOS keeps them, because five of them have to share a row
- * whatever size the reader has chosen for text.
+ * The tab bar, along the bottom edge with the home indicator's reserve inside
+ * it. Labels are a fixed size, as iOS keeps them, because five of them have to
+ * share a row whatever size the reader has chosen for text.
  */
 :root {
-  --tab-bar-height: 60px;
-  --tab-bar-inset: 12px;
-  --tab-bar-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
-}
-
-/* The narrowest iPhones: five labels need every pixel. */
-@media (max-width: 359px) {
-  :root {
-    --tab-bar-inset: 8px;
-  }
+  --tab-bar-height: 54px;
+  --tab-bar-space: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
 }
 
 @utility tab-bar {
   position: fixed;
   z-index: 40;
-  bottom: var(--tab-bar-bottom);
-  left: max(var(--tab-bar-inset), env(safe-area-inset-left, 0px));
-  right: max(var(--tab-bar-inset), env(safe-area-inset-right, 0px));
-  max-width: 30rem;
-  margin-inline: auto;
-  height: var(--tab-bar-height);
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 0.25rem;
-  border-radius: 9999px;
-  border: 0.5px solid var(--border);
-  box-shadow: 0 8px 30px rgb(0 0 0 / 14%);
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--tab-bar-space);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: max(0.25rem, env(safe-area-inset-left, 0px)) max(0.25rem, env(safe-area-inset-right, 0px));
+  background-color: var(--card);
+  border-top: 1px solid var(--border);
   @media (min-width: 64rem) {
     display: none;
   }
@@ -365,7 +356,7 @@ a[data-slot="button"]:active {
 
 /* Room for the last thing on a page to scroll clear of the tab bar. */
 @utility clears-tab-bar {
-  padding-bottom: calc(var(--tab-bar-bottom) + var(--tab-bar-height) + 1.5rem);
+  padding-bottom: calc(var(--tab-bar-space) + 1.5rem);
   @media (min-width: 64rem) {
     padding-bottom: 1.5rem;
   }
@@ -373,7 +364,7 @@ a[data-slot="button"]:active {
 
 /* Anything else that floats in the corner stands on the tab bar, not under it. */
 @utility above-tab-bar {
-  bottom: calc(var(--tab-bar-bottom) + var(--tab-bar-height) + 0.75rem);
+  bottom: calc(var(--tab-bar-space) + 0.75rem);
   @media (min-width: 64rem) {
     bottom: 1.5rem;
   }

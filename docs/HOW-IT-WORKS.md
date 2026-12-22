@@ -74,7 +74,7 @@ The household's accounts, holdings and contribution records become one engine ac
 
 ```formula
 balance at year end = balance at year start × (1 + r) + contributions − withdrawals
-r = the scenario's return, or the glide path's return at this age
+r = the scenario's return, or the glide path's return at this age in that market
 ```
 
 Every account earns the same return in a given year, on its balance at the start of the year. Contributions are added at the end of the year, and withdrawals are taken at the end of the year after its growth. In the Monte Carlo, r is drawn at random for each year instead.
@@ -137,7 +137,23 @@ withdrawal = max(G(y), required minimum distribution)
 
 Savings provide what Social Security does not, and the federal tax on the withdrawal comes out of savings too, so the engine grosses the need up: it guesses a withdrawal, works out its tax, adds the tax to the need, and repeats until the answer stops moving by more than 50 cents. The required distribution is taken first from tax-deferred accounts; the rest of the withdrawal comes from every account in proportion to its balance. Only the tax-deferred part is taxed, together with the share of Social Security that income makes taxable.
 
-There are two other ways to set the withdrawal. "A fixed rate of savings" takes a percentage of each year's balance, so it falls when markets do. "Whichever is higher" takes the larger of the two. A cap on withdrawals can be set, but it never pushes a withdrawal below the required distribution.
+There are two other ways to set the withdrawal. "A fixed rate of savings" takes a percentage of each year's balance, so it falls when markets do. "Whichever is higher" takes the larger of the two. A yearly limit on withdrawals can be set. It holds whichever method is chosen, but never pushes a withdrawal below the required distribution.
+
+### Lasting, and paying for the spending
+
+- Code: `src/lib/projections/coverage.ts` `spendingCoverage` `savingsRunOutAge` `withdrawalLimitEffect`
+- Checked by: `scripts/test-projection-controls.ts`
+- Shown in: the Projections page; the assistant
+
+```formula
+income(y)  = Social Security(y) + withdrawal(y) − its tax − anything reinvested
+paid(y)    = min(income(y), spending(y))
+share paid = Σ paid(y) ÷ Σ spending(y)                over every year of retirement
+```
+
+Savings can last because the plan spends too little. A yearly limit, or a fixed rate, can fund half the spending entered and never run out, so the page shows the share of spending the plan pays for beside the age it lasts to, and says "Only by spending less" when it lasts without paying for all of it. The odds are the odds of lasting, so in that case the page says they are for the smaller spending.
+
+When a limit is set, the engine runs once more without it. If any year would have withdrawn more, the limit is deciding the result: spending, method and claiming ages then change little, and the page says so, with the age savings would run out at without the limit and a button to remove it.
 
 ### 6. Required distributions that are not needed
 
@@ -247,7 +263,7 @@ rmd
 - Code: `src/lib/utils/projection-scenarios.ts` `runDetailedProjection`
 - Shown in: the Projections page's scenario buttons
 
-Each scenario is a return, a volatility and an inflation rate: {{scenario.count}} of them, from {{scenario.moderate.name}} ({{scenario.moderate.return}} a year, {{scenario.moderate.inflation}} inflation), the default, to {{scenario.lost_decade.name}} ({{scenario.lost_decade.return}}) and {{scenario.stagflation.name}} ({{scenario.stagflation.return}} with {{scenario.stagflation.inflation}} inflation). The returns are nominal. The steady projection earns the scenario's return every year; the volatility is used only by the Monte Carlo.
+Each scenario is a return, a volatility and an inflation rate: {{scenario.count}} of them, from {{scenario.moderate.name}} ({{scenario.moderate.return}} a year, {{scenario.moderate.inflation}} inflation), the default, to {{scenario.lost_decade.name}} ({{scenario.lost_decade.return}}) and {{scenario.stagflation.name}} ({{scenario.stagflation.return}} with {{scenario.stagflation.inflation}} inflation). The returns are nominal. The steady projection earns the scenario's return every year; the volatility is used only by the Monte Carlo. With a glide path on, the scenario scales the glide path's returns instead (see Glide path).
 
 ### Glide path
 
@@ -257,10 +273,13 @@ Each scenario is a return, a volatility and an inflation rate: {{scenario.count}
 ```formula
 t        = (age − shift start) ÷ (shift end − shift start)        0 before, 1 after
 t        = t²                                                    for "slow, then faster"
-return   = start profile's return + (end profile's return − start profile's return) × t
+mix      = start profile's return + (end profile's return − start profile's return) × t
+return   = mix × (scenario's return ÷ {{scenario.moderate.name}}'s return)
 ```
 
 Like a target-date fund, a glide path moves from a riskier mix to a safer one as retirement approaches. Each profile is a mix of stocks and bonds with an expected return and volatility; between the two ages the engine blends them, and the Monte Carlo blends the volatility too.
+
+The glide path sets the mix, and the market scenario sets how well markets do. The profiles describe the default scenario, {{scenario.moderate.name}}, so under it they are used as they are. Any other scenario scales their returns by how its return compares with that one, and their volatility the same way, so a riskier mix gains more in a good market and gives up more in a poor one. Until December 2026 a glide path replaced the scenario's return and volatility outright, and changing the scenario moved nothing but inflation.
 
 ```widget
 glide-path
@@ -750,6 +769,9 @@ Every function exported from a calculation module, and what it does. `pnpm how:c
 | `seededRandom` | A repeatable random-number generator, so the same household always gets the same odds. |
 | `balancesAtRetirement` | Today's balances by tax bucket, and the engine's balances at retirement, for Analytics. |
 | `whatIfParams` | A household's engine inputs with one what-if scenario applied. |
+| `spendingCoverage` | The share of retirement spending a plan pays for, and the first age it falls short. |
+| `savingsRunOutAge` | The age savings reach zero in retirement, or none. |
+| `withdrawalLimitEffect` | Whether a yearly withdrawal limit is deciding the plan, and what happens without it. |
 | `missingPlanningInputs` | Which of age, retirement age and spending a calculation needs and has not been given. |
 | `givenMonthlySpending` | The monthly spending the household gave, on the Projections page or in Settings, or none. |
 | `describeMissing` | The sentence that asks for missing planning inputs instead of assuming them. |
@@ -767,7 +789,7 @@ Every function exported from a calculation module, and what it does. `pnpm how:c
 | `fundedFractionOfYear` | The share of a future year in which a contribution is not paused. |
 | `fundedFactors` | That share for each year ahead; nothing calls it. |
 | `pauseLengthMonths` | How long a pause lasts, in months. |
-| `getGlidePathParams` | The return and volatility at an age, blended between the glide path's two profiles. |
+| `getGlidePathParams` | The return and volatility at an age, blended between the glide path's two profiles and scaled by the market scenario. |
 | `generateGlidePathSchedule` | The glide path year by year; nothing calls it. |
 | `getDefaultGlidePathConfig` | The glide path a household starts with, from its risk tolerance and ages. |
 | `calculateRMD` | A required minimum distribution: the balance divided by the IRS divisor for the age. |
@@ -842,3 +864,4 @@ Every function exported from a calculation module, and what it does. `pnpm how:c
 - 2026-10-06 · The daily change is now the market's move since the previous close, worked out at the latest prices, so Refresh Prices moves it (#79); the weekday snapshot has an entry of its own · Claude
 - 2026-10-06 · Each price carries the time it was struck, and a price's freshness counts market days (#77); the daily change credits each position's move to its own session, with funds a day behind on their own line (#78); "When a price was struck" added; #80 added to the known limits · Claude
 - 2026-10-23 · Alerts and the weekday snapshot: a critical alert and a goal reached are now also push notifications, each once (FR-ONB-06); no calculation changed · Claude
+- 2026-12-22 · A market scenario now scales a glide path's returns and volatility instead of being replaced by them; the share of spending a plan pays for, and what a withdrawal limit does, explained and shown on the Projections page (#93) · Claude
