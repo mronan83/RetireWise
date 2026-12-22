@@ -178,6 +178,7 @@ export async function expectOverlayUsable(page: Page, selector: string, label: s
       viewportW: window.innerWidth,
       scrollable: el.scrollHeight > el.clientHeight,
       overflowY: getComputedStyle(el).overflowY,
+      cutOff: el.scrollWidth - el.clientWidth,
     };
   });
 
@@ -194,6 +195,11 @@ export async function expectOverlayUsable(page: Page, selector: string, label: s
     box.right,
     `${label}: overlay ends past the right edge`
   ).toBeLessThanOrEqual(box.viewportW);
+
+  expect(
+    box.cutOff,
+    `${label}: content is ${box.cutOff}px wider than the overlay, so its right side is cut off`
+  ).toBeLessThanOrEqual(1);
 
   // A panel that fits but clips its own content is the same bug wearing a
   // different hat, so anything taller than its box has to scroll.

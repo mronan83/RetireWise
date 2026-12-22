@@ -247,10 +247,10 @@ export function AnalyticsDashboard(props: Props) {
             <div className="h-[200px] sm:h-[250px] -ml-2">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={rmds.filter((r) => r.rmdAmount > 0).slice(0, 22)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                  <XAxis dataKey="age" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
-                  <Tooltip formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "13px" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                  <XAxis dataKey="age" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                  <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "13px" }} />
                   <Bar dataKey="rmdAmount" name="RMD" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -455,10 +455,10 @@ export function AnalyticsDashboard(props: Props) {
             <div className="h-[200px] sm:h-[250px] -ml-2">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={catchUp401k.filter((c) => c.catchUpAmount > 0)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                  <XAxis dataKey="age" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
-                  <Tooltip formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "13px" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                  <XAxis dataKey="age" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                  <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "13px" }} />
                   <Bar dataKey="catchUpAmount" name="Catch-Up" fill="#22c55e" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -594,10 +594,10 @@ export function AnalyticsDashboard(props: Props) {
             <div className="h-[280px] -ml-2">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                  <XAxis dataKey="year" type="number" domain={[1, 30]} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: "Year of Retirement", position: "bottom", fontSize: 11 }} />
-                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
-                  <Tooltip formatter={(v) => formatCurrency(Number(v))} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "13px" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                  <XAxis dataKey="year" type="number" domain={[1, 30]} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: "Year of Retirement", position: "bottom", fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                  <Tooltip formatter={(v) => formatCurrency(Number(v))} contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "13px" }} />
                   <Legend />
                   {sequenceRisk.map((s, i) => (
                     <Line
@@ -667,10 +667,10 @@ export function AnalyticsDashboard(props: Props) {
                       <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                  <XAxis dataKey="age" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
-                  <Tooltip formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "13px" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                  <XAxis dataKey="age" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                  <Tooltip formatter={(v) => formatCurrency(Number(v))} labelFormatter={(a) => `Age ${a}`} contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "13px" }} />
                   <Area type="monotone" dataKey="totalAnnual" stroke="#ef4444" fill="url(#healthGrad)" strokeWidth={2} dot={false} name="Annual Cost" />
                 </AreaChart>
               </ResponsiveContainer>

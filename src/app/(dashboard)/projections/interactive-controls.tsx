@@ -853,24 +853,24 @@ export function InteractiveProjections({
                     <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                <XAxis dataKey="age" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                <XAxis dataKey="age" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
                 <Tooltip
                   formatter={(value) => [formatCurrency(Number(value)), "Portfolio"]}
                   labelFormatter={(age) => `Age ${age}`}
-                  contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", fontSize: "13px", padding: "8px 12px" }}
+                  contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", fontSize: "13px", padding: "8px 12px" }}
                 />
                 {hasStaggeredRetirement ? (
                   <>
                     {/* Stacked rather than both centred on the line: at a
                         phone's width the two labels land on top of each other
                         and render as one unreadable smear. */}
-                    <ReferenceLine x={Math.min(retirementAge, spouseRetireAtYourAge!)} stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" label={{ value: spouseRetireAtYourAge! < retirementAge ? "Spouse retires" : "You retire", position: "insideTopLeft", fill: "hsl(var(--muted-foreground))", fontSize: 9 }} />
-                    <ReferenceLine x={Math.max(retirementAge, spouseRetireAtYourAge!)} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeOpacity={0.5} label={{ value: spouseRetireAtYourAge! < retirementAge ? "You retire" : "Spouse retires", position: "insideBottomLeft", fill: "hsl(var(--muted-foreground))", fontSize: 9 }} />
+                    <ReferenceLine x={Math.min(retirementAge, spouseRetireAtYourAge!)} stroke="var(--muted-foreground)" strokeDasharray="5 5" label={{ value: spouseRetireAtYourAge! < retirementAge ? "Spouse retires" : "You retire", position: "insideTopLeft", fill: "var(--muted-foreground)", fontSize: 9 }} />
+                    <ReferenceLine x={Math.max(retirementAge, spouseRetireAtYourAge!)} stroke="var(--muted-foreground)" strokeDasharray="3 3" strokeOpacity={0.5} label={{ value: spouseRetireAtYourAge! < retirementAge ? "You retire" : "Spouse retires", position: "insideBottomLeft", fill: "var(--muted-foreground)", fontSize: 9 }} />
                   </>
                 ) : (
-                  <ReferenceLine x={retirementAge} stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" label={{ value: "Retire", fill: "hsl(var(--muted-foreground))", fontSize: 10 }} />
+                  <ReferenceLine x={retirementAge} stroke="var(--muted-foreground)" strokeDasharray="5 5" label={{ value: "Retire", fill: "var(--muted-foreground)", fontSize: 10 }} />
                 )}
                 <Area type="monotone" dataKey="total" stroke="#6366f1" fill="url(#interactiveGrad)" strokeWidth={2.5} dot={false} />
               </AreaChart>
@@ -892,21 +892,21 @@ export function InteractiveProjections({
           <div className="h-[220px] sm:h-[300px] -ml-2">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monteCarloData.chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
-                <XAxis dataKey="age" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.5} vertical={false} />
+                <XAxis dataKey="age" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
                 <Tooltip
                   formatter={(value) => formatCurrency(Number(value))}
                   labelFormatter={(age) => `Age ${age}`}
-                  contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", fontSize: "13px", padding: "8px 12px" }}
+                  contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", fontSize: "13px", padding: "8px 12px" }}
                 />
                 {hasStaggeredRetirement ? (
                   <>
-                    <ReferenceLine x={Math.min(retirementAge, spouseRetireAtYourAge!)} stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" />
-                    <ReferenceLine x={Math.max(retirementAge, spouseRetireAtYourAge!)} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeOpacity={0.5} />
+                    <ReferenceLine x={Math.min(retirementAge, spouseRetireAtYourAge!)} stroke="var(--muted-foreground)" strokeDasharray="5 5" />
+                    <ReferenceLine x={Math.max(retirementAge, spouseRetireAtYourAge!)} stroke="var(--muted-foreground)" strokeDasharray="3 3" strokeOpacity={0.5} />
                   </>
                 ) : (
-                  <ReferenceLine x={retirementAge} stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" />
+                  <ReferenceLine x={retirementAge} stroke="var(--muted-foreground)" strokeDasharray="5 5" />
                 )}
                 <Area type="monotone" dataKey="p90" stroke="none" fill="#22c55e" fillOpacity={0.08} name="90th %" />
                 <Area type="monotone" dataKey="p75" stroke="none" fill="#22c55e" fillOpacity={0.12} name="75th %" />
@@ -1423,14 +1423,14 @@ function GlidePathPreview({
         </defs>
         <XAxis
           dataKey="age"
-          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 9 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
           axisLine={false}
           tickLine={false}
           interval={Math.max(1, Math.floor((endAge - currentAge) / 6))}
         />
         <YAxis
           domain={[0, 100]}
-          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 9 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
           axisLine={false}
           tickLine={false}
           width={28}
@@ -1443,8 +1443,8 @@ function GlidePathPreview({
             return `Age ${age} — ${point?.returnPct}% expected return`;
           }}
           contentStyle={{
-            backgroundColor: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
+            backgroundColor: "var(--card)",
+            border: "1px solid var(--border)",
             borderRadius: "6px",
             fontSize: "11px",
             padding: "4px 8px",
@@ -1452,7 +1452,7 @@ function GlidePathPreview({
         />
         <ReferenceLine
           x={retirementAge}
-          stroke="hsl(var(--muted-foreground))"
+          stroke="var(--muted-foreground)"
           strokeDasharray="3 3"
           strokeOpacity={0.5}
         />

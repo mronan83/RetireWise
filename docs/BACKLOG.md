@@ -630,17 +630,6 @@ Plaid security types map "etf" and "mutual fund" to `us_stock` in `src/lib/plaid
 
 The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before most mutual funds post their price, so it records each fund at the day before's price under today's date. The dashboard's daily change no longer reads it (#78), but the value chart, the account returns and the large-move alert do, so there a fund's move lands a day late and a day's account return mixes two sessions. Each holding now carries the time its price was struck and its previous close, so the snapshot can record each position under its price's session, or restate the day before once a fund's price posts.
 
-### 83. Turn push notifications on
-
-- Type: Ops
-- Priority: P2
-- Effort: S
-- Severity: Medium
-- Blocker: The next release, then a test on your iPhone
-- Source: #82, GAP-49
-
-Notifications are built (#82). Their key pair was generated and stored on Vercel for production on 22 Dec, the private half write-only, and takes effect at the next release. After it, turn notifications on in Settings in the installed iPhone app and send a test; once one arrives, FR-ONB-06 can move to Verified. `OPERATOR_EMAIL` was set the same day, so you can also choose to hear when a scheduled job fails.
-
 ### 86. Redesign, phase 3: sheets, springs and switches
 
 - Type: Gap
@@ -685,31 +674,7 @@ A badge on the installed app's icon for unread alerts (the Badging API), the sha
 
 GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.56.1 cannot install WebKit there ("Playwright does not support webkit on ubuntu26.04-x64"), so the browser job failed before any test ran. The job is pinned to `ubuntu-24.04` to keep CI working. Upgrade `@playwright/test` to a release that supports 26.04, check the three phone projects still pass, then unpin. GitHub retires old images on a schedule, so this has a deadline.
 
-### 90. Chart labels are nearly invisible in dark mode
-
-- Type: Defect
-- Priority: P2
-- Effort: S
-- Severity: Medium
-- Blocker: None
-- Source: Checking the app shell, 22 Dec, GAP-50
-
-Six chart files write colours as `hsl(var(--…))`, 58 times, but the theme's colours are `oklch()` values, so the browser throws them away and draws the text in black: unreadable on a dark card, which is the default. Use `var(--…)` directly, with `color-mix` where one is faded, and add a check that no chart text falls below readable contrast in either theme.
-
-### 91. Drop-downs show a stored value instead of its name
-
-- Type: Defect
-- Priority: P2
-- Effort: S
-- Severity: Medium
-- Blocker: None
-- Source: Checking the app shell, 22 Dec, GAP-51
-
-A closed drop-down prints what it stores: an account's database ID in the quick import on Accounts, `married_filing_jointly` in Settings. In the import that is more than untidy, since the file replaces the holdings of an account the person cannot identify. Give each drop-down its options' names, and fail a check when one shows a raw value.
-
 ## Notes on sequencing
-
-- #90 and #91 are small, visible on every phone, and independent of the redesign: do them before #86.
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
 - #4 and #5 are small and make every later release safer.
@@ -723,13 +688,37 @@ A closed drop-down prints what it stores: an account's database ID in the quick 
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done, and so are the two defects found on the way (#90, #91), so #86 is next.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 91. Drop-downs show a stored value instead of its name
+
+- Type: Defect
+- Closed: 2026-12-22
+- In: PR 19
+
+A closed drop-down now names its choice, so the quick import says whose holdings a file will replace. The shared control reads the names from its own list, which fixes all 37 at once and any added later. Names are longer than the values they replaced, so a list widens to fit them, wraps one that is wider than the screen, and a long name no longer stretches the form around it. `e2e/select-names.spec.ts` opens each form, compares every drop-down with its own list, and fails on the code before the fix. Found on the way and fixed: on phones, Add an Account was cut off on its right side, and the overlay tests now catch that on any dialog.
+
+### 90. Chart labels are nearly invisible in dark mode
+
+- Type: Defect
+- Closed: 2026-12-22
+- In: PR 19
+
+All 58 colours the browser was discarding now use the theme's variables directly, the Analytics axes, which named no colour, use the theme's too, and tapping a bar no longer draws a near-white block behind it in dark mode. `e2e/chart-colours.spec.ts` measures the contrast of chart text in both themes on the dashboard, Projections and Analytics, and fails below 4.5:1, as the old code does. A lint rule refuses the broken form in every file, which also covers the net worth charts the demo household has too little history to draw.
+
+### 83. Turn push notifications on
+
+- Type: Ops
+- Closed: 2026-12-22
+- In: Production settings; the owner's test on an iPhone
+
+The key pair was generated and stored in production on 22 Dec, the private half write-only, with the operator's address, and took effect with that day's release. The owner then sent the test from the installed iPhone app and confirmed it, and production's log shows the test request at that time with no failure.
 
 ### 85. Redesign, phase 2: the app shell
 
@@ -769,7 +758,7 @@ The system font in place of Geist, with no web font loaded, and on Apple devices
 - Closed: 2026-10-23
 - In: PR 14
 
-Web push, as the owner answered Q11: seven kinds, chosen per device in Settings, each event once, no amounts. A service worker that only shows pushes; `web-push` with a key pair; `push_subscriptions` and `notification_log` (migration 0021). Events are found where they happen: the bank refresh (reconnect needed, the job failing, yearly deadlines), the transaction sync (withdrawals of $1,000 or more), the weekday snapshot (critical alerts, goals reached, a household failing) and invite redemption. Proved by `scripts/test-notifications.ts` and `scripts/test-notification-delivery.ts`. Sends nothing until #83.
+Web push, as the owner answered Q11: seven kinds, chosen per device in Settings, each event once, no amounts. A service worker that only shows pushes; `web-push` with a key pair; `push_subscriptions` and `notification_log` (migration 0021). Events are found where they happen: the bank refresh (reconnect needed, the job failing, yearly deadlines), the transaction sync (withdrawals of $1,000 or more), the weekday snapshot (critical alerts, goals reached, a household failing) and invite redemption. Proved by `scripts/test-notifications.ts` and `scripts/test-notification-delivery.ts`. Switched on in production on 22 Dec (#83).
 
 ### 78. The daily change mixes days
 

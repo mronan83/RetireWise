@@ -52,14 +52,14 @@ export function PerformanceChart({ data }: { data: SnapshotPoint[] }) {
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="hsl(var(--border))"
+                stroke="var(--border)"
                 strokeOpacity={0.5}
                 vertical={false}
               />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickMargin={8}
@@ -67,7 +67,7 @@ export function PerformanceChart({ data }: { data: SnapshotPoint[] }) {
               />
               <YAxis
                 tickFormatter={(v) => formatCompactCurrency(v)}
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={60}
@@ -77,14 +77,14 @@ export function PerformanceChart({ data }: { data: SnapshotPoint[] }) {
                 formatter={(value) => [formatCurrency(Number(value)), "Portfolio"]}
                 labelFormatter={(label) => formatShortDate(String(label))}
                 contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border))",
+                  backgroundColor: "var(--card)",
+                  border: "1px solid var(--border)",
                   borderRadius: "8px",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                   fontSize: "13px",
                   padding: "8px 12px",
                 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
+                itemStyle={{ color: "var(--foreground)" }}
               />
               <Area
                 type="monotone"
@@ -96,7 +96,7 @@ export function PerformanceChart({ data }: { data: SnapshotPoint[] }) {
                 activeDot={{
                   r: 5,
                   fill: "#6366f1",
-                  stroke: "hsl(var(--card))",
+                  stroke: "var(--card)",
                   strokeWidth: 2,
                 }}
               />

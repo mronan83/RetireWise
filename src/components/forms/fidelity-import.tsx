@@ -197,7 +197,7 @@ export function FidelityImport({ accounts }: Props) {
         <div className="space-y-2">
           <p className="text-sm font-medium">1. Which account is this for?</p>
           <Select value={accountId} onValueChange={(v) => v && setAccountId(v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Account to import into">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -132,5 +132,7 @@ test.describe("importing a statement balance", () => {
       page.getByTestId("statement-existing"),
       "there is no way to point the upload at an existing debt"
     ).toBeVisible();
+    // Closed, it says what will happen, not the value it stores (#91).
+    await expect(page.getByTestId("statement-existing")).toContainText("Add as a new account");
   });
 });
