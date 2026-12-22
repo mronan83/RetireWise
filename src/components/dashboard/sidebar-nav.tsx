@@ -2,39 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArrowRightLeft,
-  BarChart3,
-  Brain,
-  Calculator,
-  HelpCircle,
-  Landmark,
-  LayoutDashboard,
-  LineChart,
-  ListChecks,
-  Settings,
-  TrendingUp,
-  Upload,
-  UserCircle,
-  Wallet,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/onboarding", label: "Getting set up", icon: ListChecks },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/accounts", label: "Accounts", icon: Wallet },
-  { href: "/holdings", label: "Holdings", icon: BarChart3 },
-  { href: "/transactions", label: "Transactions", icon: ArrowRightLeft },
-  { href: "/net-worth", label: "Net Worth", icon: Landmark },
-  { href: "/analysis", label: "AI Analysis", icon: Brain },
-  { href: "/projections", label: "Projections", icon: LineChart },
-  { href: "/analytics", label: "Analytics", icon: Calculator },
-  { href: "/import", label: "Import Data", icon: Upload },
-  { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/help", label: "Help", icon: HelpCircle },
-  { href: "/account", label: "Account", icon: UserCircle },
-];
+import { NAV_ITEMS, isWithin } from "@/lib/navigation";
+import { NAV_ICONS } from "@/components/app/nav-icons";
 
 export function SidebarNav() {
   const pathname = usePathname();
@@ -50,9 +20,9 @@ export function SidebarNav() {
         </div>
         <span className="text-lg font-bold tracking-tight">RetireWise</span>
       </div>
-      {navItems.map((item) => {
-        const isActive =
-          pathname === item.href || pathname.startsWith(item.href + "/");
+      {NAV_ITEMS.map((item) => {
+        const isActive = isWithin(pathname, item.href);
+        const Icon = NAV_ICONS[item.href];
         return (
           <Link
             key={item.href}
@@ -64,7 +34,7 @@ export function SidebarNav() {
                 : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
             )}
           >
-            <item.icon className="h-4 w-4" />
+            <Icon className="h-4 w-4" />
             {item.label}
           </Link>
         );

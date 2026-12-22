@@ -23,6 +23,7 @@ export const DASHBOARD_ROUTES = [
   "/import",
   "/help",
   "/account",
+  "/more",
 ] as const;
 
 /**
@@ -153,7 +154,13 @@ export async function expectOverlayUsable(page: Page, selector: string, label: s
   // Overlays fade, zoom and slide in. Measuring mid-flight reports the
   // animation's geometry rather than the layout's, so wait for every running
   // animation on the panel to settle before taking a number seriously.
+  // The panel is in the page a frame or two before its slide begins, so let
+  // that start first: asked too early there is nothing yet to wait for, and
+  // the panel is then measured mid-slide (#81).
   await panel.evaluate(async (el) => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    await frame();
+    await frame();
     await Promise.all(
       el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))
     );

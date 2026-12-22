@@ -87,18 +87,37 @@ async function capabilities(page: Page): Promise<Capability[]> {
   });
 }
 
-async function collect(page: Page): Promise<Record<string, Capability[]>> {
+/**
+ * Read a page once everything expected of it is there. Some controls are
+ * fetched after the page loads, and on a busy machine a single early read
+ * reported three of them as lost. One that really is gone still is after the
+ * wait, so this costs time only when something is missing.
+ */
+async function read(page: Page, expected: Capability[] = []): Promise<Capability[]> {
+  const until = Date.now() + 8_000;
+  let found = await capabilities(page);
+  while (expected.some((c) => !found.includes(c)) && Date.now() < until) {
+    await page.waitForTimeout(250);
+    found = await capabilities(page);
+  }
+  return found;
+}
+
+async function collect(
+  page: Page,
+  expected: Record<string, Capability[]> = {}
+): Promise<Record<string, Capability[]>> {
   const all: Record<string, Capability[]> = {};
   for (const route of DASHBOARD_ROUTES) {
     await page.goto(route, { waitUntil: "networkidle" });
-    all[route] = await capabilities(page);
+    all[route] = await read(page, expected[route]);
   }
   // One account's own page stands for every account's.
   await page.goto("/accounts", { waitUntil: "networkidle" });
   const first = page.locator('a[href^="/accounts/"]').first();
   if (await first.count()) {
     await page.goto((await first.getAttribute("href"))!, { waitUntil: "networkidle" });
-    all["/accounts/:id"] = await capabilities(page);
+    all["/accounts/:id"] = await read(page, expected["/accounts/:id"]);
   }
   return all;
 }
@@ -112,15 +131,20 @@ test.describe("capability parity", () => {
   test("every page keeps everything a person could do before the redesign", async ({ page }) => {
     test.setTimeout(180_000);
     await enterDemoMode(page);
-    const now = await collect(page);
 
     if (process.env.UPDATE_CAPABILITIES === "1") {
+      const now = await collect(page);
       writeFileSync(BASELINE, JSON.stringify(now, null, 2) + "\n");
       return;
     }
 
     const baseline = JSON.parse(readFileSync(BASELINE, "utf8")) as Record<string, Capability[]>;
     const moved = JSON.parse(readFileSync(MOVED, "utf8")) as Record<string, string>;
+    // What was moved away on purpose is not worth waiting for.
+    const stays = Object.fromEntries(
+      Object.entries(baseline).map(([route, caps]) => [route, caps.filter((c) => !moved[`${route} | ${c}`])])
+    );
+    const now = await collect(page, stays);
     const present = new Set(Object.entries(now).flatMap(([route, caps]) => caps.map((c) => `${route} | ${c}`)));
     const missing: string[] = [];
     for (const [route, caps] of Object.entries(baseline)) {

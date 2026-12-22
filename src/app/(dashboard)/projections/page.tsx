@@ -46,7 +46,7 @@ async function ProjectionsPageContent() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Retirement Projections</h1>
+          <h1 className="page-title">Retirement Projections</h1>
           <p className="text-muted-foreground">Model your retirement timeline</p>
         </div>
         <MissingInputs fields={setup.missing} />
@@ -58,7 +58,7 @@ async function ProjectionsPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Retirement Projections</h1>
+        <h1 className="page-title">Retirement Projections</h1>
         <p className="text-muted-foreground">
           Based on your current portfolio, contributions, and goals
         </p>

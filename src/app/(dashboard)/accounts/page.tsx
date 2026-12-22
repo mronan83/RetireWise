@@ -53,14 +53,14 @@ async function AccountsPageContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Accounts</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-40">
+          <h1 className="page-title">Accounts</h1>
           <p className="text-muted-foreground">
             Your household investment accounts
           </p>
         </div>
-        <div className="flex flex-col items-end gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-3">
           <AddAccountButton />
           {/* Beside the accounts it refreshes, not buried in settings. */}
           <SyncNowButton />

@@ -83,7 +83,7 @@ async function TransactionsPageContent() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Transactions</h1>
+          <h1 className="page-title">Transactions</h1>
           <p className="text-muted-foreground">
             Buys, sales, dividends and fees across all household accounts
           </p>

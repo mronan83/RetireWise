@@ -93,7 +93,7 @@ export function AccountCard({
   const isLinked = account.plaidAccountId !== null;
 
   return (
-    <Link href={`/accounts/${account.id}`}>
+    <Link href={`/accounts/${account.id}`} transitionTypes={["nav-forward"]}>
       <Card className="transition-colors hover:bg-accent/50">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium">

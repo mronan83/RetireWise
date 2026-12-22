@@ -45,7 +45,7 @@ async function AnalyticsPageContent() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Financial Analytics</h1>
+          <h1 className="page-title">Financial Analytics</h1>
           <p className="text-muted-foreground">
             Advanced retirement planning tools driven by your real accounts, contributions, and settings
           </p>
@@ -75,7 +75,7 @@ async function AnalyticsPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Financial Analytics</h1>
+        <h1 className="page-title">Financial Analytics</h1>
         <p className="text-muted-foreground">
           Advanced retirement planning tools driven by your real accounts, contributions, and settings
         </p>

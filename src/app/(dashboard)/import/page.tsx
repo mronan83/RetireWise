@@ -24,7 +24,7 @@ async function ImportPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Import Data</h1>
+        <h1 className="page-title">Import Data</h1>
         <p className="text-muted-foreground">
           Upload a CSV, QFX or OFX file. Holdings go to an investment account;
           a credit card, loan or bank statement updates your net worth.

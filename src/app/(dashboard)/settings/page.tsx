@@ -99,7 +99,7 @@ async function SettingsPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+        <h1 className="page-title">Settings</h1>
         <p className="text-muted-foreground">
           Household preferences, retirement contributions, and Social Security
         </p>

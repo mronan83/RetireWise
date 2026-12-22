@@ -1,1 +1,16 @@
-{}
+{
+  "/onboarding | button: Toggle menu": "/onboarding | link: /more",
+  "/dashboard | button: Toggle menu": "/dashboard | link: /more",
+  "/accounts | button: Toggle menu": "/accounts | link: /more",
+  "/holdings | button: Toggle menu": "/holdings | link: /more",
+  "/transactions | button: Toggle menu": "/transactions | link: /more",
+  "/net-worth | button: Toggle menu": "/net-worth | link: /more",
+  "/projections | button: Toggle menu": "/projections | link: /more",
+  "/analytics | button: Toggle menu": "/analytics | link: /more",
+  "/analysis | button: Toggle menu": "/analysis | link: /more",
+  "/settings | button: Toggle menu": "/settings | link: /more",
+  "/import | button: Toggle menu": "/import | link: /more",
+  "/help | button: Toggle menu": "/help | link: /more",
+  "/account | button: Toggle menu": "/account | link: /more",
+  "/accounts/:id | button: Toggle menu": "/accounts/:id | link: /more"
+}

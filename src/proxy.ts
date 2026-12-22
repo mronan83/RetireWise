@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/analytics",
   "/settings",
   "/account",
+  "/more",
   "/import",
   "/help",
   "/api/chat",

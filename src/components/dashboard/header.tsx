@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { UserMenu } from "./user-menu";
-import { Menu, Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Eye } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { SidebarNav } from "./sidebar-nav";
+import { cn } from "@/lib/utils";
 import { NotificationBell } from "./notification-bell";
 import { RefreshButton } from "@/components/app/app-refresh";
+import { NavTitle, useBarState } from "@/components/app/nav-title";
 
 export function DashboardHeader({
   isDemo = false,
@@ -17,27 +15,22 @@ export function DashboardHeader({
   isDemo?: boolean;
   email?: string | null;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { scrolled, title } = useBarState();
 
   return (
-    <header className="safe-inset-top sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-sm sm:gap-4 sm:px-4 lg:px-6">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="lg:hidden"
-        onClick={() => setMenuOpen(true)}
-      >
-        <Menu className="h-5 w-5" />
-        <span className="sr-only">Toggle menu</span>
-      </Button>
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-64 p-0">
-          <SidebarNav />
-        </SheetContent>
-      </Sheet>
-
-      <div className="flex-1" />
+    <header
+      data-slot="nav-bar"
+      data-scrolled={scrolled}
+      className={cn(
+        "safe-inset-top sticky top-0 z-30 flex min-h-14 items-center gap-1 border-b px-3 transition-colors duration-200 sm:gap-3 sm:px-4 lg:px-6",
+        // Clear over the top of a page, a material once content is under it.
+        // On the bar itself: a named element is all its children can see
+        // through to, so a layer inside it would have nothing to blur.
+        scrolled ? "bar-material" : "border-transparent"
+      )}
+      style={{ viewTransitionName: "app-bar" }}
+    >
+      <NavTitle title={title} />
 
       <RefreshButton />
       <ThemeToggle />
