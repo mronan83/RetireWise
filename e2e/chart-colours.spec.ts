@@ -73,6 +73,7 @@ for (const theme of ["dark", "light"]) {
 
     await page.goto("/analytics");
     let charts = 0;
+    await expect(page.getByRole("tab").first()).toBeVisible();
     for (const tab of await page.getByRole("tab").all()) {
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");

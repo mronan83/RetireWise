@@ -34,6 +34,7 @@ export const CALCULATION_MODULES = [
   "src/lib/projections/monte-carlo.ts",
   "src/lib/projections/at-retirement.ts",
   "src/lib/projections/what-if.ts",
+  "src/lib/projections/coverage.ts",
   "src/lib/planning-inputs.ts",
   "src/lib/utils/salary-growth.ts",
   "src/lib/utils/contributions.ts",

@@ -118,6 +118,9 @@ export type ProjectionInputs = {
   yearsToRetirement: number;
 };
 
+/** The market a glide path's profiles are written for; its scenario leaves them as they are. */
+const ORDINARY_MARKET = MARKET_SCENARIOS.find((s) => s.id === "moderate")!;
+
 export function projectionInputs(h: ProjectionHousehold, c: ProjectionControls): ProjectionInputs {
   const scenario = MARKET_SCENARIOS.find((s) => s.id === c.scenarioId) || MARKET_SCENARIOS[1];
   const glidePath: GlidePathConfig | undefined = c.glidePathEnabled
@@ -128,6 +131,10 @@ export function projectionInputs(h: ProjectionHousehold, c: ProjectionControls):
         transitionStartAge: c.glidePathTransitionStartAge,
         transitionEndAge: c.glidePathTransitionEndAge,
         curve: c.glidePathCurve,
+        market: {
+          returnScale: scenario.returnPct / ORDINARY_MARKET.returnPct,
+          volatilityScale: scenario.volatility / ORDINARY_MARKET.volatility,
+        },
       }
     : undefined;
 

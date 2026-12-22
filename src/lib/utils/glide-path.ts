@@ -73,6 +73,12 @@ export type GlidePathConfig = {
   transitionStartAge: number;
   transitionEndAge: number;
   curve: GlideCurve;
+  /**
+   * How the chosen market scenario compares with the ordinary market these
+   * profiles describe. The glide path sets the mix of stocks and bonds, the
+   * scenario sets how well markets do. Left out, markets are ordinary.
+   */
+  market?: { returnScale: number; volatilityScale: number };
 };
 
 export type GlidePathParams = {
@@ -87,11 +93,25 @@ export type GlidePathParams = {
  * - Before transitionStartAge → full starting profile
  * - During transition → interpolated (linear or accelerated)
  * - After transitionEndAge → full ending profile
+ *
+ * Then scaled by the market scenario, so a riskier mix gains more in a good
+ * market and loses more of its return in a poor one. Without that, the
+ * scenario buttons did nothing whenever a glide path was on.
  */
 export function getGlidePathParams(
   age: number,
   config: GlidePathConfig
 ): GlidePathParams {
+  const mix = blendedProfile(age, config);
+  if (!config.market) return mix;
+  return {
+    returnPct: mix.returnPct * config.market.returnScale,
+    volatility: mix.volatility * config.market.volatilityScale,
+    stockPct: mix.stockPct,
+  };
+}
+
+function blendedProfile(age: number, config: GlidePathConfig): GlidePathParams {
   const start = RISK_PROFILES[config.startProfile];
   const end = RISK_PROFILES[config.endProfile];
 

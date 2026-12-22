@@ -142,6 +142,10 @@ jobs:
       # assistant build its inputs with the same functions.
       - run: pnpm exec tsx scripts/test-one-engine.ts
 
+      # Every projection control changes the answer, a withdrawal limit that
+      # overrides the others is reported, and no change is lost in saving.
+      - run: pnpm exec tsx scripts/test-projection-controls.ts
+
       # A missing age, retirement age or spending figure is asked for, never
       # assumed, and an unknown fund fee is left out rather than guessed.
       - run: pnpm exec tsx scripts/test-missing-inputs.ts

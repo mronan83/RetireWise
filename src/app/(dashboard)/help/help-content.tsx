@@ -293,7 +293,7 @@ export function HelpContent() {
               Every control on the projections page immediately updates all charts, tables, and calculations:
             </P>
             <UL>
-              <li><B>Market Scenario</B> — Choose from 6 presets (Historical Average, Moderate, Bull Market, Lost Decade, Stagflation, Conservative). Each sets a different return rate, volatility, and inflation rate.</li>
+              <li><B>Market Scenario</B> — Choose from 6 presets (Historical Average, Moderate, Bull Market, Lost Decade, Stagflation, Conservative). Each sets a different return rate, volatility, and inflation rate. With a glide path on, the glide path sets your mix of stocks and bonds and the scenario raises or lowers its returns.</li>
               <li><B>SS Claiming Ages</B> — Sliding between 62-70 changes your Social Security benefit. Earlier = lower monthly payment. Later (up to 70) = higher payment. Each year you delay past your Full Retirement Age adds ~8% to your benefit.</li>
               <li><B>Monthly Spending</B> — What you expect to spend per month in retirement. This drives the expense-based withdrawal calculation.</li>
               <li><B>Withdrawal Rate</B> — The percentage of your portfolio to withdraw each year (the &quot;4% rule&quot; is a common guideline). Only used in rate-based and higher-of-both methods.</li>
@@ -413,6 +413,11 @@ export function HelpContent() {
               Regardless of method, you can set a maximum annual withdrawal. This prevents you from withdrawing
               too much in good years. However, RMDs (see below) can push withdrawals above this cap because
               they&apos;re legally required.
+            </P>
+            <P>
+              A cap below what your plan needs decides the result: your savings last because you spend less, and changing
+              spending, method, or Social Security makes little difference. The projections page tells you when that is
+              happening, shows the share of your spending the plan pays for, and lets you remove the cap.
             </P>
           </SubSection>
         </Section>

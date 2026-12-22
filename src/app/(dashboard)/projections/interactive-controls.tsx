@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -37,6 +38,8 @@ import {
   type DetailedProjectionParams,
 } from "@/lib/utils/projection-scenarios";
 import { runProjectionMonteCarlo } from "@/lib/projections/monte-carlo";
+import { spendingCoverage, withdrawalLimitEffect } from "@/lib/projections/coverage";
+import { createControlSaver } from "@/lib/projections/save-controls";
 import { WHAT_IFS, whatIfParams, type WhatIfId } from "@/lib/projections/what-if";
 import {
   controlsFromSaved,
@@ -105,18 +108,19 @@ type Props = {
   savedControls?: SavedProjectionControls;
 };
 
-// Debounced save to avoid hammering the API on every slider tick
-let saveTimeout: ReturnType<typeof setTimeout> | null = null;
-function saveControls(data: Record<string, unknown>) {
-  if (saveTimeout) clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(() => {
-    fetch("/api/settings/projection-controls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }).catch(() => {}); // fire-and-forget
-  }, 800);
-}
+// Saved once the sliders rest, rather than on every tick. `keepalive` lets the
+// last save finish after the page has gone.
+const saver = createControlSaver((changes) => {
+  fetch("/api/settings/projection-controls", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+    keepalive: true,
+  }).catch(() => {}); // fire-and-forget
+});
+const saveControls = saver.save;
+
+const wholeDollars = (v: number) => "$" + Math.round(v).toLocaleString("en-US");
 
 export function InteractiveProjections({
   accounts,
@@ -151,6 +155,17 @@ export function InteractiveProjections({
   const [maxWithdrawalAmount, setMaxWithdrawalAmount] = useState<number | null>(initial.maxWithdrawalAmount);
   const [retirementYears, setRetirementYears] = useState(initial.retirementYears);
   const [selectedScenario, setSelectedScenario] = useState<string>(initial.scenarioId);
+  // The limit just removed with the button, so one tap can put it back.
+  const [removedLimit, setRemovedLimit] = useState<number | null>(null);
+
+  // Leaving the page, or the app, must not lose the last change.
+  useEffect(() => {
+    window.addEventListener("pagehide", saver.flush);
+    return () => {
+      window.removeEventListener("pagehide", saver.flush);
+      saver.flush();
+    };
+  }, []);
 
   // Glide path state
   const [gpEnabled, setGpEnabled] = useState(initial.glidePathEnabled);
@@ -217,6 +232,11 @@ export function InteractiveProjections({
     () => runProjectionMonteCarlo(inputs.params, { volatilityPct: inputs.volatilityPct, simulations: 500 }),
     [inputs]
   );
+
+  // Lasting is not the same as paying for the spending entered: a plan held
+  // back by a limit or a fixed rate lasts because it spends less.
+  const coverage = useMemo(() => spendingCoverage(projection, yearsToRetirement), [projection, yearsToRetirement]);
+  const limitEffect = useMemo(() => withdrawalLimitEffect(inputs.params, projection), [inputs, projection]);
 
   // Chart data
   const chartData = projection.ages.map((age, i) => ({
@@ -287,32 +307,62 @@ export function InteractiveProjections({
     { label: "Age 95", idx: 95 - currentAge - 1 },
   ].filter((m) => m.idx < projection.totalValues.length);
 
-  // Shown inside each control sheet so an adjustment and its consequence are
-  // on screen together.
-  const liveResult = (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-muted-foreground">
-        At {retirementAge}{" "}
-        <span className="font-mono font-semibold text-foreground">
-          <Money value={portfolioAtRetirement} />
-        </span>
-      </span>
-      <span
-        className={cn(
-          "font-semibold",
-          portfolioLastsFullPeriod ? "text-green-500" : "text-red-500"
-        )}
-      >
-        {portfolioLastsFullPeriod
-          ? `Lasts to ${retirementAge + retirementYears}`
-          : `Runs out at ${portfolioRunsOutAge}`}
-      </span>
+  const endAge = retirementAge + retirementYears;
+  const verdictLine = portfolioLastsFullPeriod ? `Lasts to ${endAge}` : `Runs out at ${portfolioRunsOutAge}`;
+  const fullyCovered = coverage.coveredPct >= 100;
+  const verdictTone = !portfolioLastsFullPeriod
+    ? "text-red-500"
+    : fullyCovered
+      ? "text-green-500"
+      : "text-amber-600 dark:text-amber-500";
+  const limitLabel = maxWithdrawalAmount ? `${formatCompactCurrency(maxWithdrawalAmount)}/yr limit` : null;
+  // What each market return is. A glide path sets its own by age, so naming
+  // the scenario's single figure beside it would be wrong.
+  const returnLabel = glidePathConfig
+    ? (() => {
+        const from = getGlidePathParams(currentAge + 1, glidePathConfig).returnPct;
+        const to = getGlidePathParams(endAge, glidePathConfig).returnPct;
+        return `${from.toFixed(1)}% to ${to.toFixed(1)}% return along the glide path`;
+      })()
+    : `${scenario.returnPct}% return`;
+
+  // Three figures, so that every control moves at least one: the balance at
+  // retirement ignores everything that happens after it.
+  const resultFigures = (
+    <div className="grid grid-cols-[auto_auto_1fr] gap-x-4">
+      {[
+        { label: `At ${retirementAge}`, value: portfolioAtRetirement },
+        { label: `At ${endAge}`, value: portfolioAtEnd },
+      ].map((f) => (
+        <div key={f.label} className="min-w-0">
+          <p className="text-[11px] text-muted-foreground">{f.label}</p>
+          <p className="font-mono text-base font-bold">
+            <Money value={f.value} />
+          </p>
+        </div>
+      ))}
+      <div className="min-w-0 text-right" data-testid="projection-verdict">
+        <p className="truncate text-[11px] text-muted-foreground">
+          {fullyCovered ? "Spending covered" : `Pays ${coverage.coveredPct}% of spending`}
+        </p>
+        <p className={cn("truncate text-base font-bold", verdictTone)}>{verdictLine}</p>
+      </div>
     </div>
   );
 
-  const verdictLine = portfolioLastsFullPeriod
-    ? `Lasts to ${retirementAge + retirementYears}`
-    : `Runs out at ${portfolioRunsOutAge}`;
+  // Shown inside each control sheet so an adjustment and its consequence are
+  // on screen together.
+  const liveResult = (
+    <div className="space-y-2">
+      {resultFigures}
+      {limitEffect && (
+        <p className="text-xs text-muted-foreground">
+          Your {wholeDollars(limitEffect.limit)} a year withdrawal limit is holding this back, so a change here may do
+          little.
+        </p>
+      )}
+    </div>
+  );
 
   return (
     // A flex column rather than a stack of siblings so the phone can put the
@@ -324,30 +374,8 @@ export function InteractiveProjections({
           you are in the controls below. This is what makes the page usable on
           a phone: without it, every adjustment is a scroll away from its own
           result. */}
-      <div className="sticky-under-header z-20 -order-3 -mx-3 border-y bg-background/95 px-3 py-2 backdrop-blur-sm sm:-mx-4 sm:px-4 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              At {retirementAge}
-            </p>
-            <p className="truncate font-mono text-base font-bold">
-              <Money value={portfolioAtRetirement} />
-            </p>
-          </div>
-          <div className="min-w-0 text-right">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Money
-            </p>
-            <p
-              className={cn(
-                "truncate text-base font-bold",
-                portfolioLastsFullPeriod ? "text-green-500" : "text-red-500"
-              )}
-            >
-              {verdictLine}
-            </p>
-          </div>
-        </div>
+      <div className="sticky-under-header z-20 -order-3 -mx-3 border-b bg-background px-3 py-2 sm:-mx-4 sm:px-4 lg:hidden">
+        {resultFigures}
       </div>
 
       {/* Controls */}
@@ -359,8 +387,46 @@ export function InteractiveProjections({
           </p>
         </CardHeader>
         <CardContent>
+        {limitEffect ? (
+          <div role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            <p className="font-medium">
+              Your {wholeDollars(limitEffect.limit)} a year withdrawal limit is deciding this result.
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              It holds withdrawals below what your plan needs, so spending, withdrawal method and Social Security change
+              little until you raise or remove it.{" "}
+              {limitEffect.runsOutAgeWithout
+                ? `Without it, savings would run out at ${limitEffect.runsOutAgeWithout}.`
+                : `Without it, savings would still last to ${endAge}.`}
+            </p>
+            <Button
+              variant="outline"
+              className="mt-3 h-11 lg:h-9"
+              onClick={() => {
+                setRemovedLimit(limitEffect.limit);
+                updateMaxWithdrawal(null);
+              }}
+            >
+              Remove limit
+            </Button>
+          </div>
+        ) : removedLimit && !maxWithdrawalAmount ? (
+          <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+            <span>Withdrawal limit removed.</span>
+            <Button
+              variant="outline"
+              className="h-11 lg:h-9"
+              onClick={() => {
+                updateMaxWithdrawal(removedLimit);
+                setRemovedLimit(null);
+              }}
+            >
+              Put back {formatCompactCurrency(removedLimit)}
+            </Button>
+          </div>
+        ) : null}
         <ControlList>
-          <ControlRow label="Market scenario" value={scenario.name} hint="Return, volatility and inflation assumptions used for the projection." live={liveResult}>
+          <ControlRow label="Market scenario" value={scenario.name} hint={gpEnabled ? "Your glide path sets the mix of stocks and bonds. The scenario sets how well markets do." : "Return, volatility and inflation assumptions used for the projection."} live={liveResult}>
             {/* Market Scenario */}
             <div className="space-y-2">
               <Label className="text-sm font-medium flex items-center gap-1.5">Market Scenario <HelpTip text="Each scenario sets different return, volatility, and inflation assumptions. The projection uses these to model portfolio growth and withdrawal sustainability." /></Label>
@@ -462,7 +528,7 @@ export function InteractiveProjections({
             </div>
 
           </ControlRow>
-          <ControlRow label="Spending & rate" value={`${formatCompactCurrency(monthlySpending)}/mo · ${withdrawalRatePct}%`} hint="What you expect to spend, and the ceiling on withdrawals." live={liveResult}>
+          <ControlRow label="Spending & rate" value={[`${formatCompactCurrency(monthlySpending)}/mo`, withdrawalMethod !== "expense" && `${withdrawalRatePct}%`, limitLabel].filter(Boolean).join(" · ")} hint="What you expect to spend, the rate your method uses, and any yearly limit." live={liveResult}>
             {/* Monthly Retirement Spending + Withdrawal Rate */}
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-3">
@@ -506,6 +572,11 @@ export function InteractiveProjections({
                   <span>1% (conservative)</span>
                   <span>8% (aggressive)</span>
                 </div>
+                {withdrawalMethod === "expense" && (
+                  <p className="text-xs text-muted-foreground">
+                    Not used now: your method withdraws what you spend. It applies to Rate-Based and Higher Of Both.
+                  </p>
+                )}
                 <div className="space-y-1">
                   <Label className="text-xs">Max annual withdrawal ($)</Label>
                   <Input
@@ -520,7 +591,7 @@ export function InteractiveProjections({
                     className="h-7 text-xs font-mono"
                   />
                   <p className="text-[10px] text-muted-foreground">
-                    Cap the annual withdrawal at this dollar amount regardless of the rate. Blank = no cap (rate drives everything).
+                    The most your plan may withdraw in a year, whichever method you use. Required distributions can still exceed it. Blank = no limit.
                   </p>
                 </div>
               </div>
@@ -530,14 +601,17 @@ export function InteractiveProjections({
           {/* Three settings most people set once and never touch again. They
               were between the reader and the answer on every visit; behind a
               disclosure they are still one tap away. */}
-          <details className="group rounded-lg border">
-            <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium">
-              More assumptions
-              <span className="text-xs font-normal text-muted-foreground">
-                {retirementYears} yrs · catch-up {catchUpEnabled ? "on" : "off"} · glide path {gpEnabled ? "on" : "off"}
+          <details className="group lg:rounded-lg lg:border">
+            <summary className="flex min-h-12 cursor-pointer list-none select-none items-center justify-between gap-3 py-2 text-sm font-medium lg:px-3 [&::-webkit-details-marker]:hidden">
+              <span className="shrink-0">More assumptions</span>
+              <span className="flex min-w-0 items-center gap-1 font-normal text-muted-foreground">
+                <span className="truncate">
+                  {retirementYears} yrs · glide path {gpEnabled ? "on" : "off"} · catch-up {catchUpEnabled ? "on" : "off"}
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
               </span>
             </summary>
-            <div className="space-y-6 border-t p-3">
+            <div className="space-y-6 border-t py-3 lg:px-3">
             {/* Retirement Duration */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -796,7 +870,11 @@ export function InteractiveProjections({
           // phone it leads the row at full width instead of being the fifth
           // card in reading order.
           "order-first col-span-2 border-2 lg:order-none lg:col-span-1",
-          portfolioLastsFullPeriod ? "border-green-500/50 bg-green-500/5" : "border-red-500/50 bg-red-500/5"
+          !portfolioLastsFullPeriod
+            ? "border-red-500/50 bg-red-500/5"
+            : fullyCovered
+              ? "border-green-500/50 bg-green-500/5"
+              : "border-amber-500/50 bg-amber-500/5"
         )}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs text-muted-foreground">
@@ -806,11 +884,21 @@ export function InteractiveProjections({
           <CardContent>
             {portfolioLastsFullPeriod ? (
               <>
-                <p className="text-xl font-bold text-green-500">Yes</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Portfolio lasts all {retirementYears} years to age {retirementAge + retirementYears}
+                <p className={cn("text-xl font-bold", verdictTone)}>
+                  {fullyCovered ? "Yes" : "Only by spending less"}
                 </p>
-                <p className="text-xs text-green-500 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-1">
+                  {fullyCovered
+                    ? `Portfolio lasts all ${retirementYears} years to age ${endAge}`
+                    : `Lasts to age ${endAge} because the plan pays for ${coverage.coveredPct}% of the spending you entered${
+                        limitEffect
+                          ? `, held back by your ${wholeDollars(limitEffect.limit)} a year limit`
+                          : withdrawalMethod === "rate"
+                            ? `, at a ${withdrawalRatePct}% withdrawal rate`
+                            : ""
+                      }`}
+                </p>
+                <p className={cn("text-xs mt-0.5", verdictTone)}>
                   <Money value={portfolioAtEnd} /> remaining at end
                 </p>
               </>
@@ -826,7 +914,7 @@ export function InteractiveProjections({
               </>
             )}
             <p className="text-xs text-muted-foreground mt-2">
-              Based on {scenario.name} ({scenario.returnPct}% return), <Money value={monthlySpending} />/mo spending, {withdrawalLabel} withdrawal
+              Based on {scenario.name} ({returnLabel}), <Money value={monthlySpending} />/mo spending, {withdrawalLabel} withdrawal
               {gpEnabled && (
                 <span className="text-primary"> + glide path ({RISK_PROFILES[gpStartProfile].label} → {RISK_PROFILES[gpEndProfile].label})</span>
               )}
@@ -886,6 +974,7 @@ export function InteractiveProjections({
           <p className="text-sm text-muted-foreground">
             500 random scenarios — {monteCarloData.successRate}% success rate (money lasts {retirementYears}+ years)
             {gpEnabled && " — volatility decreases as glide path shifts to conservative"}
+            {!fullyCovered && portfolioLastsFullPeriod && `. These are the odds of paying for ${coverage.coveredPct}% of your spending, not all of it.`}
           </p>
         </CardHeader>
         <CardContent>

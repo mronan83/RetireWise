@@ -11,7 +11,8 @@ import { calculateWithdrawalStrategies } from "../utils/withdrawal-strategies";
 import { runProjectionMonteCarlo } from "../projections/monte-carlo";
 import { projectionSetupFromRows } from "../projections/household";
 import { controlsFromSaved, projectionInputs } from "../projections/settings";
-import { RISK_PROFILES } from "../utils/glide-path";
+import { savingsRunOutAge, spendingCoverage, withdrawalLimitEffect } from "../projections/coverage";
+import { RISK_PROFILES, getGlidePathParams } from "../utils/glide-path";
 import { describeMissing } from "../planning-inputs";
 
 /**
@@ -79,13 +80,17 @@ export const runRetirementProjectionTool = tool({
       glidePath: overrideReturnPct !== undefined ? undefined : inputs.params.glidePath,
     };
 
+    const gp = params.glidePath;
+
     const projection = runDetailedProjection(params);
     const odds = runProjectionMonteCarlo(params, { volatilityPct: inputs.volatilityPct, simulations: 500 });
 
     const ytr = inputs.yearsToRetirement;
     const atRetirement = projection.totalValues[ytr - 1] ?? projection.totalValues[0] ?? 0;
     const lastYear = projection.totalValues.length - 1;
-    const depletedAt = projection.totalValues.findIndex((v, i) => i >= ytr && v <= 0);
+    const runOutAge = savingsRunOutAge(projection, ytr);
+    const coverage = spendingCoverage(projection, ytr);
+    const limit = withdrawalLimitEffect(params, projection);
     const firstRetirementYear = ytr < projection.withdrawals.length ? ytr : -1;
     const priceLevel = (y: number) => Math.pow(1 + params.inflationPct / 100, y + 1);
 
@@ -108,7 +113,10 @@ export const runRetirementProjectionTool = tool({
       startAge: setup.household.retirementAge,
     });
 
-    const gp = params.glidePath;
+    const describeProfile = (id: keyof typeof RISK_PROFILES, age: number) => {
+      const at = getGlidePathParams(age, gp!);
+      return `${RISK_PROFILES[id].label} (${at.returnPct.toFixed(1)}% return, ${at.volatility.toFixed(1)}% vol in this market)`;
+    };
     return {
       scenario: scenarioName,
       source:
@@ -120,9 +128,11 @@ export const runRetirementProjectionTool = tool({
         yearsInRetirement: controls.retirementYears,
         planToAge: setup.household.currentAge + ytr + controls.retirementYears,
         marketScenario: inputs.scenario.name,
-        expectedReturnPct: params.returnPct,
+        expectedReturnPct: gp
+          ? "Set by the glide path's mix, scaled by the market scenario; see glidePath."
+          : params.returnPct,
         inflationPct: params.inflationPct,
-        volatilityPct: inputs.volatilityPct,
+        volatilityPct: gp ? "Set by the glide path; see glidePath." : inputs.volatilityPct,
         monthlySpendingTodaysDollars: controls.monthlySpending,
         withdrawalMethod: controls.withdrawalMethod,
         socialSecurity: {
@@ -137,8 +147,8 @@ export const runRetirementProjectionTool = tool({
         glidePath: gp
           ? {
               enabled: true,
-              startProfile: `${RISK_PROFILES[gp.startProfile].label} (${RISK_PROFILES[gp.startProfile].returnPct}% return, ${RISK_PROFILES[gp.startProfile].volatility}% vol)`,
-              endProfile: `${RISK_PROFILES[gp.endProfile].label} (${RISK_PROFILES[gp.endProfile].returnPct}% return, ${RISK_PROFILES[gp.endProfile].volatility}% vol)`,
+              startProfile: describeProfile(gp.startProfile, gp.transitionStartAge),
+              endProfile: describeProfile(gp.endProfile, gp.transitionEndAge),
               transitionAges: `${gp.transitionStartAge} → ${gp.transitionEndAge}`,
               curve: gp.curve,
             }
@@ -149,8 +159,19 @@ export const runRetirementProjectionTool = tool({
         portfolioAtRetirement: Math.round(atRetirement),
         portfolioAtRetirementTodaysDollars: Math.round(atRetirement / priceLevel(Math.max(0, ytr - 1))),
         portfolioAtEndOfPlan: Math.round(projection.totalValues[lastYear] ?? 0),
-        savingsLastWholePlan: depletedAt === -1,
-        savingsRunOutAtAge: depletedAt === -1 ? null : projection.ages[depletedAt],
+        savingsLastWholePlan: runOutAge === null,
+        savingsRunOutAtAge: runOutAge,
+        // Savings can last because the plan spends too little. Say so whenever this is under 100.
+        percentOfPlannedSpendingPaidFor: coverage.coveredPct,
+        firstAgeSpendingNotCovered: coverage.firstShortAge,
+        withdrawalLimit: limit
+          ? {
+              perYear: limit.limit,
+              effect:
+                "This yearly limit holds withdrawals below what the plan needs, so it decides the result more than the other settings do.",
+              savingsRunOutAtAgeWithoutIt: limit.runsOutAgeWithout,
+            }
+          : null,
         firstYearOfRetirement:
           firstRetirementYear === -1
             ? null
