@@ -88,7 +88,7 @@ export function TabBar() {
             )}
           >
             <Icon aria-hidden className="size-[22px]" strokeWidth={selected ? 2.25 : 1.9} />
-            <span className="max-w-full truncate text-[10px] leading-3 font-semibold tracking-[-0.025em]">{tab.label}</span>
+            <span className="max-w-full truncate text-[10px] max-[359px]:text-[9.5px] leading-3 font-semibold tracking-[-0.025em]">{tab.label}</span>
           </Link>
         );
       })}

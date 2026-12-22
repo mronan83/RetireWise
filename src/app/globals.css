@@ -332,15 +332,23 @@ a[data-slot="button"]:active {
  */
 :root {
   --tab-bar-height: 60px;
+  --tab-bar-inset: 12px;
   --tab-bar-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+}
+
+/* The narrowest iPhones: five labels need every pixel. */
+@media (max-width: 359px) {
+  :root {
+    --tab-bar-inset: 8px;
+  }
 }
 
 @utility tab-bar {
   position: fixed;
   z-index: 40;
   bottom: var(--tab-bar-bottom);
-  left: max(12px, env(safe-area-inset-left, 0px));
-  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(var(--tab-bar-inset), env(safe-area-inset-left, 0px));
+  right: max(var(--tab-bar-inset), env(safe-area-inset-right, 0px));
   max-width: 30rem;
   margin-inline: auto;
   height: var(--tab-bar-height);
