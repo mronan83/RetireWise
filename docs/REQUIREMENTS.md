@@ -642,11 +642,10 @@ Installed on a home screen, the app runs without browser chrome, so it had no re
 ### FR-ONB-06. The household is told by push notification about important things that happen
 
 - Priority: Should
-- Status: Partial
+- Status: Verified
 - Source: The owner, 23 Oct 2026; Q11
 - Features: F-52
 - Verified by: `scripts/test-notifications.ts`, `scripts/test-notification-delivery.ts`
-- Gap: GAP-49
 
 Seven kinds, chosen per device by each person who turns notifications on (Q11): a linked account needing reconnecting; a critical alert; a goal reached; someone joining the household; a withdrawal of $1,000 or more from a linked account; the yearly IRA, 401(k) and required-distribution deadlines; and, for the operator only, a scheduled job that failed. Each event notifies once, and no message carries an amount. On an iPhone, web push reaches only the app added to the Home Screen, on iOS 16.4 or later.
 
@@ -960,14 +959,15 @@ The scope is Q8.
 - Priority: Should
 - Status: Partial
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`
-- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`
+- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `eslint.config.mjs`
+- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
 - Backlog: #86, #87, #88
-- Gap: GAP-50, GAP-51
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
 Phase 2 is in (#85). Below desktop width a floating translucent tab bar holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is clear at the top of a page and turns translucent once content is under it; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
+
+Two older defects found on the way are fixed (#90, #91): chart text is readable in both themes, at 4.5:1 or better, and a closed drop-down shows the name of its choice, never the value it stores.
 
 The whole of it: Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
 
@@ -979,7 +979,7 @@ The whole of it: Apple's system font, sized by the phone's own text-size setting
 - Enforced by: `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`
 - Verified by: `e2e/capability-parity.spec.ts`
 
-Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist. Dialogs' contents are added to the record before any dialog becomes a sheet (#86). So far one control has moved: the menu button on each page became the tab bar and More (#85).
+Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist. Dialogs' contents are added to the record before any dialog becomes a sheet (#86). So far two have: the menu button on each page became the tab bar and More (#85), and the quick import's account picker, recorded by the ID it used to show, now has a name (#91).
 
 ### NFR-PERF-01. Long jobs are bounded and never overload a provider
 
@@ -1445,11 +1445,10 @@ Both pages are marked as drafts that no lawyer has reviewed.
 ### F-52. Push notifications
 
 - Group: Dashboard and guidance
-- Status: Partial
+- Status: Verified
 - Requirements: FR-ONB-06
 - Code: `src/lib/notifications/kinds.ts`, `src/lib/notifications/send.ts`, `src/lib/notifications/devices.ts`, `src/lib/notifications/deadline-job.ts`, `src/app/api/notifications/route.ts`, `src/app/api/notifications/test/route.ts`, `src/app/(dashboard)/settings/notifications-section.tsx`, `public/sw.js`
 - Checks: `scripts/test-notifications.ts`, `scripts/test-notification-delivery.ts`
-- Gap: GAP-49
 
 ### F-48. Release on command
 
@@ -2020,9 +2019,9 @@ Found on 6 Oct while fixing #78. The snapshot runs at 22:00 UTC, before most mut
 - Severity: Medium
 - Evidence: `src/lib/notifications/send.ts`
 - Backlog: #83
-- Status: Open
+- Status: Closed 2026-12-22
 
-Built and checked against a database with the push service replaced by a recorder, but no real device has received one yet. The key pair and the operator's email have been in Vercel since 22 Dec and take effect at the next release.
+Built and checked against a database with the push service replaced by a recorder, but no real device had received one. Closed by #83: with the key pair live, the owner sent the test from the installed iPhone app on 22 Dec and confirmed it.
 
 ### GAP-50. Chart labels are nearly invisible in dark mode
 
@@ -2030,9 +2029,9 @@ Built and checked against a database with the push service replaced by a recorde
 - Severity: Medium
 - Evidence: `src/app/(dashboard)/projections/interactive-controls.tsx`, `src/app/(dashboard)/analytics/analytics-dashboard.tsx`, `src/components/dashboard/performance-chart.tsx`
 - Backlog: #90
-- Status: Open
+- Status: Closed 2026-12-22
 
-Found on 22 Dec while checking the app shell. The charts write their colours as `hsl(var(--…))`, in 58 places over six files, but the theme's colours are whole `oklch()` values, so the browser discards them and draws axis labels and markers in black. Dark is the default theme.
+Found on 22 Dec while checking the app shell. The charts write their colours as `hsl(var(--…))`, in 58 places over six files, but the theme's colours are whole `oklch()` values, so the browser discards them and draws axis labels and markers in black. Dark is the default theme. Closed by #90: they use the variables directly, contrast is measured in both themes, and a lint rule refuses the broken form.
 
 ### GAP-51. Drop-downs show a stored value instead of its name
 
@@ -2040,9 +2039,9 @@ Found on 22 Dec while checking the app shell. The charts write their colours as 
 - Severity: Medium
 - Evidence: `src/components/forms/fidelity-import.tsx`, `src/components/ui/select.tsx`
 - Backlog: #91
-- Status: Open
+- Status: Closed 2026-12-22
 
-Found on 22 Dec while checking the app shell. A closed drop-down prints the value it holds: on Accounts the quick import shows an account's database ID, so nobody can tell which account a file is about to replace, and Settings shows `married_filing_jointly`. The names appear only while the list is open.
+Found on 22 Dec while checking the app shell. A closed drop-down prints the value it holds: on Accounts the quick import shows an account's database ID, so nobody can tell which account a file is about to replace, and Settings shows `married_filing_jointly`. The names appear only while the list is open. Closed by #91: the shared control reads each name from its own list, and a check opens every form.
 
 ## Open questions
 
@@ -2202,3 +2201,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-21 · NFR-DEL-04 Verified: the production build applies migrations (#6 closed, ADR-034), and CI creates its database through the same step. It applies migration 0021, missing in production since 23 Oct, on the next release · Claude
 - 2026-12-22 · Phase 2 of the redesign (#85): NFR-UX-04 gains the tab bar, More, the navigation bar and page transitions, verified by `e2e/app-shell.spec.ts` and `scripts/test-navigation.ts`; F-47 covers them. GAP-50 and GAP-51 opened for two older defects found on the way (#90, #91) · Claude
 - 2026-12-22 · GAP-49: the notification key pair and the operator's email are set in production; what remains is a release and a test on a real device (#83) · Claude
+- 2026-12-22 · GAP-49 closed (#83): the owner confirmed the test notification on an iPhone, so FR-ONB-06 and F-52 move to Verified. GAP-50 and GAP-51 closed (#90, #91), verified by `e2e/chart-colours.spec.ts` and `e2e/select-names.spec.ts`, added to NFR-UX-04. NFR-UX-02's overlay check now also fails when a dialog's right side is cut off, as Add an Account's was · Claude

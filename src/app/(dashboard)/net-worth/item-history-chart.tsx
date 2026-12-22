@@ -64,19 +64,19 @@ export function ItemHistoryChart({ itemName, itemType, history }: Props) {
     return (
       <div
         style={{
-          backgroundColor: "hsl(var(--card))",
-          border: "1px solid hsl(var(--border))",
+          backgroundColor: "var(--card)",
+          border: "1px solid var(--border)",
           borderRadius: "6px",
           padding: "8px 12px",
           fontSize: "11px",
           minWidth: "150px",
         }}
       >
-        <p style={{ fontWeight: 600, marginBottom: 4, color: "hsl(var(--foreground))" }}>
+        <p style={{ fontWeight: 600, marginBottom: 4, color: "var(--foreground)" }}>
           {label ? formatShortDate(label) : ""}
         </p>
         {payload.map((p) => (
-          <p key={p.name} style={{ color: "hsl(var(--foreground))" }}>
+          <p key={p.name} style={{ color: "var(--foreground)" }}>
             {p.name === "value" ? labels.primary : labels.secondary}:{" "}
             <span style={{ fontWeight: 600 }}>{formatCurrency(p.value)}</span>
           </p>
@@ -101,14 +101,14 @@ export function ItemHistoryChart({ itemName, itemType, history }: Props) {
           <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="hsl(var(--border))"
+              stroke="var(--border)"
               strokeOpacity={0.4}
               vertical={false}
             />
             <XAxis
               dataKey="date"
               tickFormatter={formatShortDate}
-              tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
               tickMargin={6}
@@ -116,7 +116,7 @@ export function ItemHistoryChart({ itemName, itemType, history }: Props) {
             />
             <YAxis
               tickFormatter={(v) => formatCompactCurrency(v)}
-              tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
               width={56}
@@ -132,7 +132,7 @@ export function ItemHistoryChart({ itemName, itemType, history }: Props) {
               <Line
                 type="monotone"
                 dataKey="secondaryValue"
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 strokeWidth={1}
                 strokeDasharray="4 2"
                 dot={false}

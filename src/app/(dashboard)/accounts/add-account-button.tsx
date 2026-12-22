@@ -41,7 +41,7 @@ export function AddAccountButton() {
               <div className="space-y-3 mt-2">
                 <div className="rounded-lg border p-4 space-y-3">
                   <div className="flex items-center gap-3">
-                    <Link2 className="h-5 w-5 text-primary" />
+                    <Link2 className="h-5 w-5 shrink-0 text-primary" />
                     <div>
                       <p className="font-medium text-sm">
                         Connect via Plaid
@@ -69,7 +69,7 @@ export function AddAccountButton() {
 
                 <Button
                   variant="outline"
-                  className="w-full justify-start gap-3 h-auto py-3"
+                  className="w-full justify-start gap-3 h-auto py-3 whitespace-normal"
                   onClick={() => setMode("manual")}
                 >
                   <PenLine className="h-5 w-5" />

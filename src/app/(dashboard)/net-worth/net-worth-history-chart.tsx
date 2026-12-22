@@ -119,8 +119,8 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
     return (
       <div
         style={{
-          backgroundColor: "hsl(var(--card))",
-          border: "1px solid hsl(var(--border))",
+          backgroundColor: "var(--card)",
+          border: "1px solid var(--border)",
           borderRadius: "8px",
           padding: "10px 14px",
           fontSize: "12px",
@@ -128,7 +128,7 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
           minWidth: "180px",
         }}
       >
-        <p style={{ fontWeight: 600, marginBottom: 6, color: "hsl(var(--foreground))" }}>
+        <p style={{ fontWeight: 600, marginBottom: 6, color: "var(--foreground)" }}>
           {label ? formatShortDate(label) : ""}
         </p>
         {nw && (
@@ -136,7 +136,7 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
             Net Worth: {formatCurrency(nw.value)}
           </p>
         )}
-        <div style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: 6, display: "flex", flexDirection: "column", gap: 3 }}>
+        <div style={{ borderTop: "1px solid var(--border)", paddingTop: 6, display: "flex", flexDirection: "column", gap: 3 }}>
           {components.map((p) => (
             <span key={p.name} style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
               <span style={{ color: p.color }}>
@@ -145,7 +145,7 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
                  p.name === "cash"        ? "Cash" :
                  p.name === "vehicles"    ? "Vehicles (equity)" : p.name}
               </span>
-              <span style={{ color: "hsl(var(--foreground))", fontWeight: 500 }}>
+              <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
                 {formatCurrency(p.value)}
               </span>
             </span>
@@ -157,14 +157,14 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
                   what is left over. */}
               {secured === null ? "Other debts" : "Unsecured debts"}
             </span>
-            <span style={{ color: "hsl(var(--foreground))", fontWeight: 500 }}>
+            <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
               -{formatCurrency(unsecured)}
             </span>
           </span>
           {secured !== null && (
             <span style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
               <span style={{ color: COLORS.debts }}>Secured debts</span>
-              <span style={{ color: "hsl(var(--foreground))", fontWeight: 500 }}>
+              <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
                 -{formatCurrency(secured)}
               </span>
             </span>
@@ -175,9 +175,9 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
             style={{
               marginTop: 6,
               paddingTop: 6,
-              borderTop: "1px solid hsl(var(--border))",
+              borderTop: "1px solid var(--border)",
               fontWeight: 600,
-              color: "hsl(var(--foreground))",
+              color: "var(--foreground)",
               display: "flex",
               justifyContent: "space-between",
               gap: 16,
@@ -230,14 +230,14 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="hsl(var(--border))"
+                stroke="var(--border)"
                 strokeOpacity={0.4}
                 vertical={false}
               />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickMargin={8}
@@ -245,7 +245,7 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
               />
               <YAxis
                 tickFormatter={(v) => formatCompactCurrency(v)}
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={62}
@@ -288,7 +288,7 @@ export function NetWorthHistoryChart({ snapshots }: { snapshots: Snapshot[] }) {
                 fill="none"
                 strokeWidth={2.5}
                 dot={false}
-                activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }}
+                activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>

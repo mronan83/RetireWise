@@ -597,9 +597,9 @@ Prices are batched and cached, the bank refresh runs three at a time within a ti
 
 ### Phones and accessibility
 
-- Checked by: `e2e/mobile-layout.spec.ts`, `e2e/mobile-overlays.spec.ts`
+- Checked by: `e2e/mobile-layout.spec.ts`, `e2e/mobile-overlays.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
 
-Layouts and overlays are checked on two iPhones and a Pixel in CI. Desktop, keyboard and screen readers are not checked (Q8). Every signed-in page's capabilities are recorded, and CI fails when one goes missing (`e2e/capability-parity.spec.ts`, ADR-033).
+Layouts and overlays are checked on two iPhones and a Pixel in CI. Desktop, keyboard and screen readers are not checked (Q8). Every signed-in page's capabilities are recorded, and CI fails when one goes missing (`e2e/capability-parity.spec.ts`, ADR-033). Two rules live in shared code, so a new screen gets them without knowing: a drop-down (`src/components/ui/select.tsx`) names its choice from its own list, and a list whose items come from a component of its own must pass `items`; and the theme's variables are whole colours, written `var(--name)`, which a lint rule in `eslint.config.mjs` enforces.
 
 ### Cost
 
@@ -1044,3 +1044,4 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-12-21 · Phase 1 of the redesign (#84): the system font, Apple's grouped colours, accessibility settings honoured app-wide, and `src/lib/motion` · Claude
 - 2026-12-21 · ADR-034: the production build applies migrations (#6 closed); the manual-migration risk narrowed to the generator (#60) · Claude
 - 2026-12-22 · ADR-035: phase 2 of the redesign (#85), a tab bar and More page on phones, a navigation bar that takes the page's title, and view transitions, from one navigation list · Claude
+- 2026-12-22 · Phones and accessibility: the shared drop-down names its own choice, and a lint rule keeps theme colours valid, each with a browser check (#90, #91) · Claude

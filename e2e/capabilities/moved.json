@@ -2,6 +2,7 @@
   "/onboarding | button: Toggle menu": "/onboarding | link: /more",
   "/dashboard | button: Toggle menu": "/dashboard | link: /more",
   "/accounts | button: Toggle menu": "/accounts | link: /more",
+  "/accounts | combobox: (an id)": "/accounts | combobox: Account to import into",
   "/holdings | button: Toggle menu": "/holdings | link: /more",
   "/transactions | button: Toggle menu": "/transactions | link: /more",
   "/net-worth | button: Toggle menu": "/net-worth | link: /more",
