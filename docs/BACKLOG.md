@@ -636,10 +636,10 @@ The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before m
 - Priority: P2
 - Effort: S
 - Severity: Medium
-- Blocker: Your action: generate the key pair and add three settings in Vercel
+- Blocker: The next release, then a test on your iPhone
 - Source: #82, GAP-49
 
-Notifications are built (#82) and send nothing until RetireWise has a key pair. Generate one with `npx web-push generate-vapid-keys`; in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from it, and `OPERATOR_EMAIL` to the email you sign in with; release. Its tables have been in production since 21 Dec. Then turn notifications on in Settings on your installed iPhone app and send a test. Once one arrives, FR-ONB-06 can move to Verified.
+Notifications are built (#82). Their key pair was generated and stored on Vercel for production on 22 Dec, the private half write-only, and takes effect at the next release. After it, turn notifications on in Settings in the installed iPhone app and send a test; once one arrives, FR-ONB-06 can move to Verified. `OPERATOR_EMAIL` is still unset: until it names the email you sign in with, only the "scheduled job failed" notification is unavailable.
 
 ### 86. Redesign, phase 3: sheets, springs and switches
 

@@ -2014,7 +2014,7 @@ The daily change measured today's prices against each position's price in the ev
 
 Found on 6 Oct while fixing #78. The snapshot runs at 22:00 UTC, before most mutual funds post, so it records each fund at the day before's price under today's date. The daily change no longer reads it, but the value chart, the account returns and the large-move alert do, so there a fund's move lands a day late.
 
-### GAP-49. Push notifications are off until their key pair is set
+### GAP-49. Push notifications have not yet reached a real device
 
 - Affects: FR-ONB-06, F-52
 - Severity: Medium
@@ -2022,7 +2022,7 @@ Found on 6 Oct while fixing #78. The snapshot runs at 22:00 UTC, before most mut
 - Backlog: #83
 - Status: Open
 
-Built and checked against a database with the push service replaced by a recorder, but nothing is sent until the key pair and the operator's email are in Vercel, and no real device has received one yet.
+Built and checked against a database with the push service replaced by a recorder, but no real device has received one yet. The key pair has been in Vercel since 22 Dec and takes effect at the next release. The notification about a failed job also needs the operator's email there.
 
 ### GAP-50. Chart labels are nearly invisible in dark mode
 
@@ -2201,3 +2201,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-21 · NFR-UX-04 to Partial: phase 1 of the redesign (#84) is in, verified by `scripts/test-spring.ts` and by the capability check passing (NFR-UX-05) · Claude
 - 2026-12-21 · NFR-DEL-04 Verified: the production build applies migrations (#6 closed, ADR-034), and CI creates its database through the same step. It applies migration 0021, missing in production since 23 Oct, on the next release · Claude
 - 2026-12-22 · Phase 2 of the redesign (#85): NFR-UX-04 gains the tab bar, More, the navigation bar and page transitions, verified by `e2e/app-shell.spec.ts` and `scripts/test-navigation.ts`; F-47 covers them. GAP-50 and GAP-51 opened for two older defects found on the way (#90, #91) · Claude
+- 2026-12-22 · GAP-49: the notification key pair is set in production; what remains is a release and a test on a real device (#83) · Claude
