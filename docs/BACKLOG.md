@@ -639,7 +639,7 @@ The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before m
 - Blocker: The next release, then a test on your iPhone
 - Source: #82, GAP-49
 
-Notifications are built (#82). Their key pair was generated and stored on Vercel for production on 22 Dec, the private half write-only, and takes effect at the next release. After it, turn notifications on in Settings in the installed iPhone app and send a test; once one arrives, FR-ONB-06 can move to Verified. `OPERATOR_EMAIL` is still unset: until it names the email you sign in with, only the "scheduled job failed" notification is unavailable.
+Notifications are built (#82). Their key pair was generated and stored on Vercel for production on 22 Dec, the private half write-only, and takes effect at the next release. After it, turn notifications on in Settings in the installed iPhone app and send a test; once one arrives, FR-ONB-06 can move to Verified. `OPERATOR_EMAIL` was set the same day, so you can also choose to hear when a scheduled job fails.
 
 ### 86. Redesign, phase 3: sheets, springs and switches
 
