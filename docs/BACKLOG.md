@@ -674,6 +674,17 @@ A badge on the installed app's icon for unread alerts (the Badging API), the sha
 
 GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.56.1 cannot install WebKit there ("Playwright does not support webkit on ubuntu26.04-x64"), so the browser job failed before any test ran. The job is pinned to `ubuntu-24.04` to keep CI working. Upgrade `@playwright/test` to a release that supports 26.04, check the three phone projects still pass, then unpin. GitHub retires old images on a schedule, so this has a deadline.
 
+### 92. Going back sometimes skips its slide, and the test for it is unreliable
+
+- Type: Verify
+- Priority: P2
+- Effort: S
+- Severity: Low
+- Blocker: None
+- Source: Releasing #90 and #91, 22 Dec
+
+`e2e/app-shell.spec.ts` ("pages change through a transition that says which way") failed on its first try three times in two CI runs, on all three phones, and passed on the retry each time. Each failure is the same: tapping back right after going deeper changed the page, but no back transition ran. Find out whether the app drops the slide when someone taps back quickly or the test asks too soon, and fix whichever it is. Nothing is lost for a person beyond the animation, but a second failure in a row would stop a release.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
@@ -688,7 +699,7 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done, and so are the two defects found on the way (#90, #91), so #86 is next.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done, and so are the two defects found on the way (#90, #91), so #86 is next, with #92 first because #86 adds more motion to the same code.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
