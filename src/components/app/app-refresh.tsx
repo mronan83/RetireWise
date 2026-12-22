@@ -119,7 +119,7 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
         data-testid="pull-indicator"
         data-ready={ready}
         className={cn(
-          "pointer-events-none fixed left-1/2 top-16 z-40 -translate-x-1/2 rounded-full border bg-background p-2 shadow-md transition-opacity",
+          "pointer-events-none fixed left-1/2 top-[calc(4rem+env(safe-area-inset-top,0px))] z-40 -translate-x-1/2 rounded-full border bg-background p-2 shadow-md transition-opacity",
           visible ? "opacity-100" : "opacity-0"
         )}
         style={{ transform: `translate(-50%, ${pending ? 24 : offset - 24}px)` }}

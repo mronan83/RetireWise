@@ -130,7 +130,7 @@ async function DashboardContentScoped() {
       <SetupBanner state={setup} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="page-title">Dashboard</h1>
           <p className="text-muted-foreground">
             Your household retirement portfolio
           </p>

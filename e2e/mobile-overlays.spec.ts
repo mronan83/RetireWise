@@ -2,16 +2,9 @@ import { expect, test } from "@playwright/test";
 import { enterDemoMode, expectOverlayUsable } from "./helpers";
 
 const DIALOG = '[data-slot="dialog-content"]';
-const SHEET = '[data-slot="sheet-content"]';
 
 test.beforeEach(async ({ page }) => {
   await enterDemoMode(page);
-});
-
-test("the navigation sheet fits and scrolls", async ({ page }) => {
-  await page.goto("/dashboard", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /toggle menu/i }).click();
-  await expectOverlayUsable(page, SHEET, "navigation sheet");
 });
 
 /**

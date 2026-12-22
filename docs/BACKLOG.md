@@ -630,38 +630,16 @@ Plaid security types map "etf" and "mutual fund" to `us_stock` in `src/lib/plaid
 
 The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before most mutual funds post their price, so it records each fund at the day before's price under today's date. The dashboard's daily change no longer reads it (#78), but the value chart, the account returns and the large-move alert do, so there a fund's move lands a day late and a day's account return mixes two sessions. Each holding now carries the time its price was struck and its previous close, so the snapshot can record each position under its price's session, or restate the day before once a fund's price posts.
 
-### 81. A browser test measures the navigation sheet mid-animation
-
-- Type: Tech Debt
-- Priority: P3
-- Effort: S
-- Severity: Low
-- Blocker: None
-- Source: Checking #77 and #78 locally, 6 Oct
-
-The goals half was fixed on 23 Oct: while the dashboard streams in, React stages the finished section in a hidden `<div id="S:…">` before moving it into place, so the panel briefly exists twice, and the test now reads only the visible one (30 of 30 runs passed). It used to fail about one run in nine. A second test flakes the same way: on WebKit, `e2e/mobile-overlays.spec.ts` measured the navigation sheet 40px off the left edge on PR 12's first run and passed on the re-run, likely measured before its slide-in animation attached. CI retries once, so it has not turned a run red yet, but a retry hides a real failure as easily as a flaky one. What remains is the navigation sheet: make the overlay helper wait until the sheet's slide-in has started before it waits for animations to finish.
-
 ### 83. Turn push notifications on
 
 - Type: Ops
 - Priority: P2
 - Effort: S
 - Severity: Medium
-- Blocker: Your action: generate the key pair, add three settings in Vercel and apply migration 0021
+- Blocker: The next release, then a test on your iPhone
 - Source: #82, GAP-49
 
-Notifications are built (#82) and send nothing until RetireWise has a key pair. Generate one with `npx web-push generate-vapid-keys`; in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from it, and `OPERATOR_EMAIL` to the email you sign in with; apply migration 0021; release. Then turn notifications on in Settings on your installed iPhone app and send a test. Once one arrives, FR-ONB-06 can move to Verified.
-
-### 85. Redesign, phase 2: the app shell
-
-- Type: Gap
-- Priority: P2
-- Effort: M
-- Severity: Low
-- Blocker: None
-- Source: NFR-UX-04
-
-On phones, a floating translucent tab bar for the four most used places and a More tab for every other page, so every page the sidebar reaches stays one or two taps away; the hamburger sheet goes only once each of its links has a place, recorded in `e2e/capabilities/moved.json`. Translucent navigation bars with large titles; drawing under the status bar; page transitions through Safari's view transitions. Desktop keeps the sidebar.
+Notifications are built (#82). Their key pair was generated and stored on Vercel for production on 22 Dec, the private half write-only, and takes effect at the next release. After it, turn notifications on in Settings in the installed iPhone app and send a test; once one arrives, FR-ONB-06 can move to Verified. `OPERATOR_EMAIL` was set the same day, so you can also choose to hear when a scheduled job fails.
 
 ### 86. Redesign, phase 3: sheets, springs and switches
 
@@ -669,7 +647,7 @@ On phones, a floating translucent tab bar for the four most used places and a Mo
 - Priority: P2
 - Effort: M
 - Severity: Low
-- Blocker: #85
+- Blocker: None
 - Source: NFR-UX-04
 
 First, extend the capability record to every dialog's fields and actions. Then, on phones, dialogs become bottom sheets that follow the finger, project a flick and can be grabbed mid-motion, with the page scaling back behind them; pull to refresh gains rubber-banding and a spring; settings switches become Safari's native switch, which carries haptics on iOS 18; choices of two or three become segmented controls. Every field and action keeps its place in the sheet.
@@ -707,7 +685,31 @@ A badge on the installed app's icon for unread alerts (the Badging API), the sha
 
 GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.56.1 cannot install WebKit there ("Playwright does not support webkit on ubuntu26.04-x64"), so the browser job failed before any test ran. The job is pinned to `ubuntu-24.04` to keep CI working. Upgrade `@playwright/test` to a release that supports 26.04, check the three phone projects still pass, then unpin. GitHub retires old images on a schedule, so this has a deadline.
 
+### 90. Chart labels are nearly invisible in dark mode
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: Checking the app shell, 22 Dec, GAP-50
+
+Six chart files write colours as `hsl(var(--…))`, 58 times, but the theme's colours are `oklch()` values, so the browser throws them away and draws the text in black: unreadable on a dark card, which is the default. Use `var(--…)` directly, with `color-mix` where one is faded, and add a check that no chart text falls below readable contrast in either theme.
+
+### 91. Drop-downs show a stored value instead of its name
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: Checking the app shell, 22 Dec, GAP-51
+
+A closed drop-down prints what it stores: an account's database ID in the quick import on Accounts, `married_filing_jointly` in Settings. In the import that is more than untidy, since the file replaces the holdings of an account the person cannot identify. Give each drop-down its options' names, and fail a check when one shows a raw value.
+
 ## Notes on sequencing
+
+- #90 and #91 are small, visible on every phone, and independent of the redesign: do them before #86.
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
 - #4 and #5 are small and make every later release safer.
@@ -721,13 +723,29 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Migration 0021 should be applied before any of it, since production is degraded until it is.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 85. Redesign, phase 2: the app shell
+
+- Type: Gap
+- Closed: 2026-12-22
+- In: PR 18
+
+Below desktop width, a floating translucent tab bar (Dashboard, Accounts, Net Worth, Projections, More) in place of the menu button, whose pages are now tabs or listed on a new More page; the sidebar, the bar and More read one list, `src/lib/navigation.ts`. A navigation bar that is clear at the top and translucent over content, takes the page's large title as it scrolls away, and has a back button beneath a tab. Page transitions through the browser's own API, using an experimental Next flag (ADR-035). The selected tab responds to the tap rather than to the page arriving, and its highlight moves on a spring. Desktop keeps the sidebar. Proved by `e2e/app-shell.spec.ts` on three phones and `scripts/test-navigation.ts`; the capability check passed with one recorded move, the menu button.
+
+### 81. A browser test measures the navigation sheet mid-animation
+
+- Type: Tech Debt
+- Closed: 2026-12-22
+- In: PR 18
+
+The goals half was fixed on 23 Oct by reading only the visible panel. The navigation sheet no longer exists (#85), and the overlay helper it exposed now lets an animation start before waiting for it to finish, which every other dialog and sheet test relies on too. The capability check had the same kind of flaw, reading a page before three late controls had loaded, and now waits for what it expects.
 
 ### 6. Schema changes are applied by hand, outside the release
 

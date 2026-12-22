@@ -145,6 +145,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 - **Components.** `src/components/ui` holds shadcn components (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`) and app primitives for money, freshness and the tax year. Charts use `recharts`; icons `lucide-react`; themes `next-themes`; animation helpers `tw-animate-css`. Type is the device's system font, with no web font loaded, sized on Apple devices from the person's text-size setting; motion that follows a finger uses `src/lib/motion`, a small spring module in Apple's terms (ADR-033). Small hooks live in `src/lib/hooks`, and the `cn()` class helper in `src/lib/utils.ts`.
 - **Chat.** The assistant panel uses `@ai-sdk/react` and streams from `/api/chat`. `src/lib/agents` holds only its message type; the agent itself is configured in the route.
 - **Phones first.** Layouts use the dynamic viewport height and safe-area insets, inputs are 16px so iOS does not zoom, and pinch zoom stays on. CI checks the layout on two iPhones and a Pixel.
+- **App shell.** `src/lib/navigation.ts` lists every signed-in destination once. A desktop's sidebar reads all of it; below 1024px `src/components/app/tab-bar.tsx` shows four and a More page lists the rest. The header reads the page's own `h1` to know when its large title has scrolled away. Moving between pages goes through React's `ViewTransition`, and each link says which way it goes (ADR-035).
 - **Notifications.** `public/sw.js` is a service worker that only shows pushes and opens the app when one is tapped; it caches nothing. Settings turns notifications on per device from a tap, which iOS requires, and on iPhone only for the app added to the Home Screen (ADR-032).
 - **Refresh.** Installed on a home screen the app has no browser chrome, so `src/components/app/app-refresh.tsx` adds a refresh button to the header and pull-to-refresh on touch screens. Both call `router.refresh()`, which reads the page's server data again, and send an event the alert bell listens for, since it loads its own data (ADR-031).
 - **Unused.** `nuqs`, `react-rnd`, `re-resizable` and `cmdk` are installed but nothing reaches them (#52).
@@ -182,6 +183,7 @@ Links to Zillow, Kelley Blue Book, Fidelity, the SSA and the IRS open in the per
 | `src/lib/projections` | Inputs to the engine: households, accounts, saved settings, Monte Carlo, balances at retirement |
 | `src/lib/planning-inputs.ts` | The three inputs a projection cannot run without |
 | `src/lib/tax` | The tax table: shape, figures built into the code, seed rows and the loader |
+| `src/lib/navigation.ts` | Every signed-in destination once, which tab each belongs to and where back goes |
 | `src/lib/motion` | Springs in Apple's terms (response and damping ratio), flick projection and rubber-banding |
 | `src/lib/net-worth` | Loading and composing net worth, each liability once |
 | `src/lib/notifications` | Push notifications: the seven kinds and their rules, a person's devices, and sending each event once |
@@ -1017,6 +1019,15 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - Consequences: The credential stays where it was, read only by the production build. A failed migration fails the build, and production keeps the code it had. A migration runs before its code takes traffic, so it must work with the code already live. Rolling back code does not roll back a migration.
 - Evidence: `scripts/release-migrate.ts`, `vercel.json`, `package.json`, `.github/workflows/ci.yml`
 
+### ADR-035. A tab bar and a More page on phones, from one navigation list
+
+- Status: Accepted
+- Decided: 2026-12-22
+- Context: Phase 2 of the redesign (ADR-033). On a phone every page was behind a menu button, and the menu, its icons and the sidebar were one component. The owner's condition is that nothing it reached is lost.
+- Decision: Below 1024px, five tabs: Dashboard, Accounts, Net Worth, Projections and More. More is a page, not a sheet, so it scrolls, can be linked to and returned to, and cannot sit over a page while that page is changing. The sidebar, the tabs and More are built from one list, so a page added to it appears in all three. Page transitions use React's `ViewTransition` behind Next's experimental `viewTransition` flag rather than a motion library or hand-written snapshots: tabs fade, going deeper slides, and links carry the direction. A navigation without one, such as the phone's own swipe back, is not animated twice.
+- Consequences: The four tabs are a judgement, since nothing measures which pages are used; changing one is one word in the list. The flag is experimental, so an upgrade of Next could change it: without it pages simply change, and `e2e/app-shell.spec.ts` fails so that it is noticed. The browser takes no taps during a transition, so none lasts longer than 260 ms. An element named for a transition hides the page from anything inside it, so each bar's blur sits on the bar itself.
+- Evidence: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `next.config.ts`, `e2e/app-shell.spec.ts`, `scripts/test-navigation.ts`
+
 ## Change log
 
 - 2026-10-03 · Rewritten from the code: principles, system context, frontend, identity and households, server logic, nine key flows, environments, delivery, quality attributes, thirteen risks and twenty-six decision records. The inventory is generated, `pnpm arch:check` keeps the two in step, and the stale data-flow document is replaced by the key flows · Claude
@@ -1032,3 +1043,4 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-12-21 · CI: the browser job pinned to Ubuntu 24.04, since Playwright 1.56 cannot install WebKit on 26.04 (#89) · Claude
 - 2026-12-21 · Phase 1 of the redesign (#84): the system font, Apple's grouped colours, accessibility settings honoured app-wide, and `src/lib/motion` · Claude
 - 2026-12-21 · ADR-034: the production build applies migrations (#6 closed); the manual-migration risk narrowed to the generator (#60) · Claude
+- 2026-12-22 · ADR-035: phase 2 of the redesign (#85), a tab bar and More page on phones, a navigation bar that takes the page's title, and view transitions, from one navigation list · Claude

@@ -200,8 +200,8 @@ a[data-slot="button"]:active {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  header {
-    background-color: var(--background) !important;
+  .bar-material {
+    background-color: var(--card) !important;
   }
 }
 
@@ -299,4 +299,170 @@ a[data-slot="button"]:active {
 @utility sticky-under-header {
   position: sticky;
   top: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+
+/*
+ * The app shell (ADR-035).
+ *
+ * Bars are a translucent material with the page moving underneath, rather
+ * than opaque strips the page stops at.
+ */
+@utility bar-material {
+  background-color: color-mix(in oklab, var(--background) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* An iPhone's large title below desktop width, the old size above it. */
+@utility page-title {
+  font-weight: 700;
+  font-size: 2.125rem;
+  line-height: 1.15;
+  @media (min-width: 64rem) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+/*
+ * The floating tab bar. It sits just inside the home indicator's reserve
+ * rather than wholly above it, which is where iOS puts its own. Labels are a
+ * fixed size, as iOS keeps them, because five of them have to share a row
+ * whatever size the reader has chosen for text.
+ */
+:root {
+  --tab-bar-height: 60px;
+  --tab-bar-inset: 12px;
+  --tab-bar-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+}
+
+/* The narrowest iPhones: five labels need every pixel. */
+@media (max-width: 359px) {
+  :root {
+    --tab-bar-inset: 8px;
+  }
+}
+
+@utility tab-bar {
+  position: fixed;
+  z-index: 40;
+  bottom: var(--tab-bar-bottom);
+  left: max(var(--tab-bar-inset), env(safe-area-inset-left, 0px));
+  right: max(var(--tab-bar-inset), env(safe-area-inset-right, 0px));
+  max-width: 30rem;
+  margin-inline: auto;
+  height: var(--tab-bar-height);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0.25rem;
+  border-radius: 9999px;
+  border: 0.5px solid var(--border);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 14%);
+  @media (min-width: 64rem) {
+    display: none;
+  }
+}
+
+/* Room for the last thing on a page to scroll clear of the tab bar. */
+@utility clears-tab-bar {
+  padding-bottom: calc(var(--tab-bar-bottom) + var(--tab-bar-height) + 1.5rem);
+  @media (min-width: 64rem) {
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* Anything else that floats in the corner stands on the tab bar, not under it. */
+@utility above-tab-bar {
+  bottom: calc(var(--tab-bar-bottom) + var(--tab-bar-height) + 0.75rem);
+  @media (min-width: 64rem) {
+    bottom: 1.5rem;
+  }
+}
+
+/*
+ * One page giving way to the next. Tabs sit side by side, so they fade; going
+ * deeper slides in from the right and coming back slides out the same way.
+ * Short, because the browser takes no taps while a transition runs. The bars
+ * hold still throughout: they are what tells you it was the page that moved.
+ */
+::view-transition-group(app-bar),
+::view-transition-group(app-tabs) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(app-bar),
+::view-transition-old(app-tabs) {
+  display: none;
+}
+::view-transition-new(app-bar),
+::view-transition-new(app-tabs) {
+  animation: none;
+}
+::view-transition-group(.nav-tab),
+::view-transition-group(.nav-forward),
+::view-transition-group(.nav-back) {
+  animation: none;
+}
+::view-transition-old(.nav-tab) {
+  animation: 90ms ease-out both page-out;
+}
+::view-transition-new(.nav-tab) {
+  animation: 160ms ease-out both page-in;
+}
+::view-transition-old(.nav-forward) {
+  --from: 0;
+  --to: -25%;
+  animation:
+    120ms ease-out both page-out,
+    260ms cubic-bezier(0.32, 0.72, 0, 1) both page-slide;
+}
+::view-transition-new(.nav-forward) {
+  --from: 30%;
+  --to: 0;
+  animation:
+    180ms ease-out both page-in,
+    260ms cubic-bezier(0.32, 0.72, 0, 1) both page-slide;
+}
+::view-transition-old(.nav-back) {
+  --from: 0;
+  --to: 30%;
+  animation:
+    120ms ease-out both page-out,
+    260ms cubic-bezier(0.32, 0.72, 0, 1) both page-slide;
+}
+::view-transition-new(.nav-back) {
+  --from: -25%;
+  --to: 0;
+  animation:
+    180ms ease-out both page-in,
+    260ms cubic-bezier(0.32, 0.72, 0, 1) both page-slide;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-slide {
+  from {
+    transform: translateX(var(--from));
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+/* Reduce Motion keeps the fade and drops the slide. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.nav-forward),
+  ::view-transition-old(.nav-back) {
+    animation: 90ms ease-out both page-out;
+  }
+  ::view-transition-new(.nav-forward),
+  ::view-transition-new(.nav-back) {
+    animation: 160ms ease-out both page-in;
+  }
 }

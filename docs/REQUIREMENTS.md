@@ -943,7 +943,7 @@ The devices tested are iPhone SE and iPhone 13 (WebKit) and Pixel 7 (Chromium).
 
 - Priority: Must
 - Status: Verified
-- Enforced by: `src/components/dashboard/sidebar-nav.tsx`
+- Enforced by: `src/components/ui/dialog.tsx`, `src/components/ui/sheet.tsx`
 - Source: `playwright.config.ts`
 - Verified by: `e2e/mobile-overlays.spec.ts`
 
@@ -960,13 +960,16 @@ The scope is Q8.
 - Priority: Should
 - Status: Partial
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`
-- Verified by: `scripts/test-spring.ts`
-- Backlog: #85, #86, #87, #88
+- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`
+- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`
+- Backlog: #86, #87, #88
+- Gap: GAP-50, GAP-51
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
-Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
+Phase 2 is in (#85). Below desktop width a floating translucent tab bar holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is clear at the top of a page and turns translucent once content is under it; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
+
+The whole of it: Apple's system font, sized by the phone's own text-size setting; translucent bars with content scrolling under them; a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
 
 ### NFR-UX-05. The redesign removes or reduces no feature or capability
 
@@ -976,7 +979,7 @@ Apple's system font, sized by the phone's own text-size setting; translucent bar
 - Enforced by: `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`
 - Verified by: `e2e/capability-parity.spec.ts`
 
-Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist. Dialogs' contents are added to the record before any dialog becomes a sheet (#86).
+Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist. Dialogs' contents are added to the record before any dialog becomes a sheet (#86). So far one control has moved: the menu button on each page became the tab bar and More (#85).
 
 ### NFR-PERF-01. Long jobs are bounded and never overload a provider
 
@@ -1436,8 +1439,8 @@ Both pages are marked as drafts that no lawyer has reviewed.
 - Group: Platform
 - Status: Verified
 - Requirements: NFR-UX-01, NFR-UX-02, FR-ONB-05
-- Code: `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`
-- Checks: `e2e/mobile-overlays.spec.ts`, `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
+- Code: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/nav-icons.ts`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`
+- Checks: `e2e/app-shell.spec.ts`, `scripts/test-navigation.ts`, `e2e/mobile-overlays.spec.ts`, `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
 
 ### F-52. Push notifications
 
@@ -2011,7 +2014,7 @@ The daily change measured today's prices against each position's price in the ev
 
 Found on 6 Oct while fixing #78. The snapshot runs at 22:00 UTC, before most mutual funds post, so it records each fund at the day before's price under today's date. The daily change no longer reads it, but the value chart, the account returns and the large-move alert do, so there a fund's move lands a day late.
 
-### GAP-49. Push notifications are off until their key pair is set
+### GAP-49. Push notifications have not yet reached a real device
 
 - Affects: FR-ONB-06, F-52
 - Severity: Medium
@@ -2019,7 +2022,27 @@ Found on 6 Oct while fixing #78. The snapshot runs at 22:00 UTC, before most mut
 - Backlog: #83
 - Status: Open
 
-Built and checked against a database with the push service replaced by a recorder, but nothing is sent until the key pair and the operator's email are in Vercel, and no real device has received one yet.
+Built and checked against a database with the push service replaced by a recorder, but no real device has received one yet. The key pair and the operator's email have been in Vercel since 22 Dec and take effect at the next release.
+
+### GAP-50. Chart labels are nearly invisible in dark mode
+
+- Affects: NFR-UX-04
+- Severity: Medium
+- Evidence: `src/app/(dashboard)/projections/interactive-controls.tsx`, `src/app/(dashboard)/analytics/analytics-dashboard.tsx`, `src/components/dashboard/performance-chart.tsx`
+- Backlog: #90
+- Status: Open
+
+Found on 22 Dec while checking the app shell. The charts write their colours as `hsl(var(--…))`, in 58 places over six files, but the theme's colours are whole `oklch()` values, so the browser discards them and draws axis labels and markers in black. Dark is the default theme.
+
+### GAP-51. Drop-downs show a stored value instead of its name
+
+- Affects: NFR-UX-04
+- Severity: Medium
+- Evidence: `src/components/forms/fidelity-import.tsx`, `src/components/ui/select.tsx`
+- Backlog: #91
+- Status: Open
+
+Found on 22 Dec while checking the app shell. A closed drop-down prints the value it holds: on Accounts the quick import shows an account's database ID, so nobody can tell which account a file is about to replace, and Settings shows `married_filing_jointly`. The names appear only while the list is open.
 
 ## Open questions
 
@@ -2177,3 +2200,5 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-21 · From the owner: NFR-UX-04 (the Apple-style redesign) as Planned with backlog #84–#88, and NFR-UX-05 (the redesign removes nothing) as Verified by `e2e/capability-parity.spec.ts` against a baseline of 385 capabilities taken before any screen changed · Claude
 - 2026-12-21 · NFR-UX-04 to Partial: phase 1 of the redesign (#84) is in, verified by `scripts/test-spring.ts` and by the capability check passing (NFR-UX-05) · Claude
 - 2026-12-21 · NFR-DEL-04 Verified: the production build applies migrations (#6 closed, ADR-034), and CI creates its database through the same step. It applies migration 0021, missing in production since 23 Oct, on the next release · Claude
+- 2026-12-22 · Phase 2 of the redesign (#85): NFR-UX-04 gains the tab bar, More, the navigation bar and page transitions, verified by `e2e/app-shell.spec.ts` and `scripts/test-navigation.ts`; F-47 covers them. GAP-50 and GAP-51 opened for two older defects found on the way (#90, #91) · Claude
+- 2026-12-22 · GAP-49: the notification key pair and the operator's email are set in production; what remains is a release and a test on a real device (#83) · Claude

@@ -23,7 +23,7 @@ async function AnalysisPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">AI Analysis</h1>
+        <h1 className="page-title">AI Analysis</h1>
         <p className="text-muted-foreground">
           Click any card to chat, or use the report button for a full infographic
         </p>

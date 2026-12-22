@@ -196,7 +196,7 @@ async function NetWorthPageContent() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Net Worth</h1>
+          <h1 className="page-title">Net Worth</h1>
           <p className="text-muted-foreground">Your complete household financial picture</p>
           {(linkedCash > 0 || linkedDebts > 0) && (
             <p className="mt-1 text-xs text-muted-foreground">

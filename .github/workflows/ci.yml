@@ -112,6 +112,10 @@ jobs:
       # its velocity when re-aimed, and projects a flick as Apple does.
       - run: pnpm exec tsx scripts/test-spring.ts
 
+      # The one navigation list: every place the sidebar goes is a tab or on
+      # More, exactly once, and back goes where it should (ADR-035).
+      - run: pnpm exec tsx scripts/test-navigation.ts
+
       # What RetireWise notifies about and when (Q11): who may choose which
       # kind, the $1,000 withdrawal rule, the yearly deadlines, and that no
       # message carries an amount.
