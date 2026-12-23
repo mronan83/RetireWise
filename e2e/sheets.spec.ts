@@ -208,6 +208,58 @@ test("a touch in a scrolled body scrolls, and from the top of the body it pulls"
   await expect(sheet).toHaveCount(0);
 });
 
+/**
+ * The same with a real touch, which only Chromium can be sent. The tests
+ * above send pointers, and a pointer never makes the browser scroll; a touch
+ * does, and the browser then takes the gesture away unless the sheet claimed
+ * it first. So this is what proves a pull from the body survives, and that a
+ * scroll is left to the browser.
+ */
+test("a real touch pulls the sheet from the top of its body, and scrolls it otherwise", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can be sent a real touch");
+  const sheet = await openAddAccount(page);
+  await sheet.evaluate((el) => {
+    const filler = document.createElement("div");
+    filler.style.height = "3000px";
+    el.appendChild(filler);
+  });
+  const box = (await sheet.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const touch = async (type: "touchStart" | "touchMove" | "touchEnd", y?: number) => {
+    await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+  };
+  const drag = async (from: number, by: number, steps = 12) => {
+    await touch("touchStart", from);
+    for (let i = 1; i <= steps; i++) {
+      await page.waitForTimeout(16);
+      await touch("touchMove", from + (by * i) / steps);
+    }
+  };
+
+  // Up from the middle of the body: the content scrolls and the sheet stays.
+  await drag(box.y + box.height / 2, -200);
+  await touch("touchEnd");
+  await expect.poll(() => sheet.evaluate((el) => el.scrollTop), "the body did not scroll").toBeGreaterThan(100);
+  expect(await offset(sheet), "scrolling moved the sheet").toBe(0);
+
+  // Down again while scrolled: it scrolls back, and still does not pull.
+  const before = await sheet.evaluate((el) => el.scrollTop);
+  await drag(box.y + box.height / 2, 80);
+  await touch("touchEnd");
+  await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeLessThan(before);
+  expect(await offset(sheet)).toBe(0);
+  await expect(sheet).toBeVisible();
+
+  // From the top of the body, down: the sheet comes with the finger and goes.
+  await sheet.evaluate((el) => (el.scrollTop = 0));
+  await drag(box.y + 120, box.height * 0.55);
+  expect(await offset(sheet), "the browser took the touch from the sheet").toBeGreaterThan(box.height * 0.4);
+  await page.waitForTimeout(150);
+  await touch("touchEnd");
+  await expect(sheet).toHaveCount(0);
+});
+
 test("a sheet caught while it is still rising stays with the finger", async ({ page }) => {
   await page.goto("/accounts", { waitUntil: "networkidle" });
   // Opened and caught in the page, on the same frame, so nothing can settle in between.
