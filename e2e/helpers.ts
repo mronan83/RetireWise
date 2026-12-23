@@ -145,12 +145,19 @@ export async function expectFitsViewport(page: Page, label: string) {
  * On a phone a dialog is a sheet that rises on a spring run frame by frame
  * (ADR-038), which the browser does not report as an animation. So the box
  * itself is watched until it is in the same place for three frames running,
- * for two seconds at most. Whatever is asserted afterwards is asserted of
+ * for five seconds at most. Whatever is asserted afterwards is asserted of
  * where the panel rests.
+ *
+ * Five, because the spring moves at most a thirtieth of a second's worth a
+ * frame: where frames are slow (WebKit drawing an iPhone 13 at three times
+ * scale in CI, a tall sheet over a long page) a sheet can still be a pixel or
+ * two short of rest after two seconds, and what was measured then was the
+ * sheet on its way, not the sheet. A sheet that never rests still fails
+ * whatever is asserted of it next.
  */
 export async function atRest(panel: Locator) {
   await panel.evaluate(async (el) => {
-    const until = performance.now() + 2_000;
+    const until = performance.now() + 5_000;
     let last = "";
     for (let same = 0; same < 3 && performance.now() < until; ) {
       await new Promise((r) => requestAnimationFrame(r));

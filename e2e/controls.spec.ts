@@ -260,13 +260,27 @@ test("a switch stays as it was set when a save fails", async ({ page }) => {
 const sheetOffset = (sheet: Locator) => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().bottom - window.innerHeight));
 
 /**
+ * Wait for a sheet to be resting on the bottom edge, as e2e/sheets.spec.ts
+ * does. A sheet arrives on a spring that moves at most a thirtieth of a
+ * second's worth a frame, so where frames are slow (WebKit drawing an
+ * iPhone 13 at three times scale in CI) it is still a pixel or two short
+ * for seconds after it looks still. Read once, that is a false alarm.
+ */
+const rests = (sheet: Locator, why: string) => expect.poll(() => sheetOffset(sheet), why).toBe(0);
+
+/**
  * A finger dragged from the middle of `from`, as the Pointer Events the sheet
  * listens for (e2e/sheets.spec.ts does the same: Playwright's WebKit will not
  * build a Touch). Moves are spaced in real time, since speed decides what
  * letting go does. Such events move a sheet; they never press anything.
+ * The fields are those of the finger in e2e/sheets.spec.ts (pointer id 0,
+ * pressed while down), which is not exported.
+ *
+ * Returns the furthest the sheet was from where it began while the finger
+ * was down, in pixels.
  */
-async function drag(from: Locator, dx: number, dy: number, hold = 0) {
-  await from.evaluate(
+async function drag(from: Locator, dx: number, dy: number, hold = 0): Promise<number> {
+  return from.evaluate(
     async (el, { dx, dy, hold }) => {
       const r = el.getBoundingClientRect();
       let x = r.left + r.width / 2;
@@ -286,15 +300,22 @@ async function drag(from: Locator, dx: number, dy: number, hold = 0) {
           })
         );
       const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      const sheet = el.closest('[role="dialog"]')!;
+      const began = sheet.getBoundingClientRect().top;
+      let furthest = 0;
+      const look = () => (furthest = Math.max(furthest, Math.abs(sheet.getBoundingClientRect().top - began)));
       send("pointerdown");
       for (let i = 0; i < 8; i++) {
         await wait(16);
         x += dx / 8;
         y += dy / 8;
         send("pointermove");
+        look();
       }
       if (hold) await wait(hold);
+      look();
       send("pointerup");
+      return furthest;
     },
     { dx, dy, hold }
   );
@@ -303,8 +324,7 @@ async function drag(from: Locator, dx: number, dy: number, hold = 0) {
 test("in a sheet, a tap turns a segment and a switch, and a swipe across a segment moves nothing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const sheet = await addContribution(page);
-  await atRest(sheet);
-  expect(await sheetOffset(sheet), "the dialog is not a sheet resting on the bottom edge").toBe(0);
+  await rests(sheet, "the dialog is not a sheet resting on the bottom edge");
 
   const how = sheet.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
   const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
@@ -323,12 +343,12 @@ test("in a sheet, a tap turns a segment and a switch, and a swipe across a segme
   await match.tap();
   await expect(match).not.toBeChecked();
   await atRest(sheet);
-  expect(await sheetOffset(sheet), "tapping moved the sheet").toBe(0);
+  await rests(sheet, "tapping left the sheet off its resting place");
 
-  // A finger sliding across the segments is not a pull on the sheet.
-  await drag(fixed, -90, 4);
-  await atRest(sheet);
-  expect(await sheetOffset(sheet), "a sideways swipe on a segment moved the sheet").toBe(0);
+  // A finger sliding across the segments is not a pull on the sheet: it does
+  // not move while the finger is down, and is where it was afterwards.
+  expect(await drag(fixed, -90, 4), "a sideways swipe on a segment moved the sheet").toBeLessThan(0.5);
+  await rests(sheet, "a sideways swipe on a segment left the sheet off its resting place");
   await expect(how.getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(percent).toBeChecked();
 });
@@ -336,16 +356,15 @@ test("in a sheet, a tap turns a segment and a switch, and a swipe across a segme
 test("in a sheet, a drag down that starts on a segment leaves the control whole", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const sheet = await addContribution(page);
-  await atRest(sheet);
+  await rests(sheet, "the dialog is not a sheet resting on the bottom edge");
   const how = sheet.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
   const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
   const fixed = how.getByRole("radio", { name: "Fixed dollar amount", exact: true });
 
   // A short pull, held and let go: the sheet may follow, and comes back.
   await drag(fixed, 0, 60, 300);
-  await atRest(sheet);
   await expect(sheet).toBeVisible();
-  expect(await sheetOffset(sheet), "the sheet did not come back to rest").toBe(0);
+  await rests(sheet, "the sheet did not come back to rest");
   // The control is neither half-turned nor stuck: one choice, the form agrees, and a tap still works.
   await expect(how.getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(percent).toBeChecked();
@@ -357,13 +376,18 @@ test("in a sheet, a drag down that starts on a segment leaves the control whole"
   // A long, fast one may take the sheet away, as a pull anywhere in its body does. Either
   // way nothing is left half done: it is gone, or at rest with one choice.
   await drag(fixed, 0, 500);
-  await expect(async () => {
-    if (await sheet.count()) {
-      await atRest(sheet);
-      expect(await sheetOffset(sheet)).toBe(0);
-      await expect(how.getByRole("radio", { checked: true })).toHaveCount(1, { timeout: 1_000 });
-    }
-  }).toPass({ timeout: 5_000 });
+  // Read in one look at the page: a sheet on its way out can be gone between
+  // two questions about it, and asking the second of nothing never returns.
+  const state = () =>
+    page.evaluate(() => {
+      const sheet = document.querySelector('[role="dialog"]');
+      if (!sheet) return "gone";
+      const off = Math.round(sheet.getBoundingClientRect().bottom - window.innerHeight);
+      const chosen = sheet.querySelectorAll('[role="radiogroup"] [role="radio"][aria-checked="true"]').length;
+      const leaving = getComputedStyle(sheet).pointerEvents === "none";
+      return leaving ? "leaving" : `open, ${off}px from rest, ${chosen} chosen`;
+    });
+  await expect.poll(state, "after a long drag the sheet is neither gone nor at rest with one choice").toMatch(/^(gone|open, 0px from rest, 1 chosen)$/);
 
   // Opened again, it is as a new form is.
   const again = await addContribution(page);
