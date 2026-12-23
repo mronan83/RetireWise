@@ -72,8 +72,14 @@ import { DASHBOARD_ROUTES, enterDemoMode } from "./helpers";
  * What "reach" does not catch: a control faded to nothing that still takes
  * presses; one covered by a pseudo-element of what holds it, or covered
  * anywhere but its middle; one too small to aim at (under 8px), which is not
- * tested for cover; and one pushed out sideways inside a box that scrolls
- * sideways and not down, which is taken for a wide table. A choice whose name holds a figure the code
+ * tested for cover; one pushed out sideways inside a box that scrolls
+ * sideways and not down, which is taken for a wide table; and an empty
+ * dialog field pushed out sideways, because empty fields are typed into and
+ * typing scrolls the dialog to it. Two err the other way, towards reporting
+ * a loss: a control in a box that scrolls both down and sideways (a tall,
+ * wide table) is read as out of reach, and a sideways row a pixel taller
+ * than its box can be misread the same way. A popup is waited on for at most
+ * two seconds before it is read. A choice whose name holds a figure the code
  * owns is recorded with that figure. A drop-down whose list depends on
  * another's is read again only when it shows a choice not seen in it before.
  */
