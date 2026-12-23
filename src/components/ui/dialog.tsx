@@ -5,10 +5,18 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { SheetActions, SheetGrabber, SheetSurface, useSheetActions } from "@/components/ui/sheet"
+import { useIsCompact } from "@/lib/hooks/use-media-query"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({ actionsRef, ...props }: DialogPrimitive.Root.Props) {
+  // Its content closes it when a sheet is pulled away (ADR-038).
+  const actions = useSheetActions(actionsRef)
+  return (
+    <SheetActions value={actions}>
+      <DialogPrimitive.Root data-slot="dialog" actionsRef={actions} {...props} />
+    </SheetActions>
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -47,17 +55,32 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  // On a phone a dialog is a sheet from the bottom edge that follows the
+  // finger (ADR-038). A desktop keeps the centred panel. Either way it holds
+  // the same children, so every field and action is where it was.
+  const sheet = useIsCompact()
+  const backdrop = React.useRef<HTMLDivElement | null>(null)
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay
+        ref={backdrop}
+        className={sheet ? "data-open:animate-none data-closed:animate-none" : undefined}
+      />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-sheet={sheet ? "bottom" : undefined}
         className={cn(
-          "overlay-max-h fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 text-sm text-card-foreground shadow-xl duration-100 outline-none sm:max-w-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          sheet
+            ? "sheet-panel z-50 grid gap-4 rounded-t-2xl border-t border-border bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-sm text-card-foreground outline-none sm:max-w-lg"
+            : "overlay-max-h fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 text-sm text-card-foreground shadow-xl duration-100 outline-none sm:max-w-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
+        )}
+        render={(surface, state) => (
+          <SheetSurface {...surface} pulls={sheet} open={state.open} backdrop={backdrop} />
         )}
         {...props}
       >
+        {sheet && <SheetGrabber />}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

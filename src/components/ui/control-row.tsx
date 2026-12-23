@@ -64,8 +64,9 @@ export function ControlRow({
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="rounded-t-xl">
-          <SheetHeader className="pb-0">
+        <SheetContent side="bottom">
+          {/* Below the grabber. */}
+          <SheetHeader className="pt-6 pb-0">
             <SheetTitle>{label}</SheetTitle>
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
             {live && (

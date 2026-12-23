@@ -250,6 +250,44 @@ a[data-slot="button"]:active {
   overscroll-behavior: contain;
 }
 
+/*
+ * A sheet from the bottom edge of a phone (ADR-038): every dialog there, and
+ * the projection settings. As wide as the screen until a dialog's own width
+ * limit applies, when it sits centred on the edge.
+ *
+ * It stands on the keyboard. iOS covers the bottom of the screen with it and
+ * resizes nothing, so `dvh` alone would leave the save button underneath;
+ * `--sheet-keyboard` is how much the keyboard covers, kept by the sheet from
+ * the visual viewport, and is nothing when no keyboard is up.
+ *
+ * The sheet is moved by `transform`, which leaves this box where it rests.
+ * The solid shadows below it are the same surface carried on, so pulling it
+ * up past rest never shows the page under its bottom edge.
+ */
+@utility sheet-panel {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--sheet-keyboard, 0px);
+  margin-inline: auto;
+  max-height: calc(100vh - var(--sheet-keyboard, 0px) - env(safe-area-inset-top, 0px) - 0.75rem);
+  max-height: calc(100dvh - var(--sheet-keyboard, 0px) - env(safe-area-inset-top, 0px) - 0.75rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow:
+    0 -8px 32px rgb(0 0 0 / 0.14),
+    0 48px 0 var(--card),
+    0 96px 0 var(--card),
+    0 144px 0 var(--card),
+    0 192px 0 var(--card),
+    0 240px 0 var(--card);
+}
+
+/* The header is a handle: a finger there pulls the sheet, never scrolls it. */
+[data-sheet="bottom"] [data-slot="sheet-header"],
+[data-sheet="bottom"] [data-slot="dialog-header"] {
+  touch-action: none;
+}
+
 /* Keep content clear of the notch and the home indicator. */
 @utility safe-inset-y {
   padding-top: env(safe-area-inset-top, 0px);
