@@ -4,9 +4,17 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+# Orchestrator
+
+@docs/ORCHESTRATOR.md
+
+Every session works as the RetireWise orchestrator described in `docs/ORCHESTRATOR.md`: read it before any work that changes the repository. It stays in force until the owner fires or replaces it, which that file explains. Its sub-agent roles are in `.claude/agents/`.
+
 # Deploying
 
-Merging to `main` does not deploy: `vercel.json` turns off Git auto-deploys for `main`. Production changes only when the user explicitly asks for a deploy, and then through `pnpm deploy:prod` (`scripts/deploy-production.ts`), which refuses commits that are not on `main` or whose CI is not green. Never deploy as a side effect of merging, fixing CI, or finishing a task. Preview deployments of other branches are unaffected.
+Merging to `main` does not deploy: `vercel.json` turns off Git auto-deploys for `main`. Production changes only through `pnpm deploy:prod` (`scripts/deploy-production.ts`), which refuses commits that are not on `main` or whose CI is not green.
+
+While `docs/ORCHESTRATOR.md` says `Status: Active`, the owner has given a standing request to deploy: the orchestrator releases the work the owner gave the session, once it is merged and CI on `main` is green, without asking again (ADR-037). Its stop conditions still apply, and the owner saying "don't deploy" in a session wins. Never deploy for any other reason: not as a side effect of fixing CI, not for work the owner did not ask for, and never from a sub-agent. If the orchestrator is retired, production changes only when the owner explicitly asks. Preview deployments of other branches are unaffected.
 
 # Backlog
 

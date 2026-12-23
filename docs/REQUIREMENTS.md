@@ -877,12 +877,12 @@ The stated targets are up to 24 hours of data lost (RPO) and four hours to resto
 - Source: [Delivery review G3](https://claude.ai/artifact/Eo9g6bEnWFi9TBoSPwohPk)
 - Backlog: #8
 
-### NFR-DEL-01. Production changes only on the owner's command, from a commit on main with green CI, and can be rolled back in one step
+### NFR-DEL-01. Production changes only on the owner's command, given each time or as a standing request, from a commit on main with green CI, and can be rolled back in one step
 
 - Priority: Must
 - Status: Implemented
 - Enforced by: `scripts/deploy-production.ts`, `vercel.json`
-- Source: `AGENTS.md`
+- Source: `AGENTS.md`, `docs/ORCHESTRATOR.md`
 
 ### NFR-DEL-02. The backlog and this document are checked in CI and published only after a successful release
 
@@ -2236,3 +2236,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-22 · GAP-49: the notification key pair and the operator's email are set in production; what remains is a release and a test on a real device (#83) · Claude
 - 2026-12-22 · GAP-49 closed (#83): the owner confirmed the test notification on an iPhone, so FR-ONB-06 and F-52 move to Verified. GAP-50 and GAP-51 closed (#90, #91), verified by `e2e/chart-colours.spec.ts` and `e2e/select-names.spec.ts`, added to NFR-UX-04. NFR-UX-02's overlay check now also fails when a dialog's right side is cut off, as Add an Account's was · Claude
 - 2026-12-22 · From the owner: projection controls that change nothing, and bars that look wrong on an iPhone. GAP-52 closed (#93): FR-PLAN-04 now requires every control to move a figure on screen, a limit that overrides the others to say so, and a plan that lasts without paying for the spending not to look like a success, verified by `scripts/test-projection-controls.ts` and `e2e/projection-controls.spec.ts`. GAP-53 closed (#94), verified by `e2e/app-shell.spec.ts`, which now pretends to have a notch. GAP-54 opened (#95): the phone's own blur needs a real iPhone to confirm · Claude
+- 2026-12-23 · From the owner: NFR-DEL-01 now allows the owner's command to be a standing request, held in `docs/ORCHESTRATOR.md`, under which the orchestrator merges and releases the owner's work without asking each time (ADR-037). The release itself is unchanged, so the status stays Implemented · Claude
