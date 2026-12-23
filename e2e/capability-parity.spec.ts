@@ -57,17 +57,30 @@ import { DASHBOARD_ROUTES, enterDemoMode } from "./helpers";
  *    sent, so what a page shows only after one of those is not read;
  *  - into the fields of a page, as opposed to a dialog: they are not typed in;
  *  - to a phone's width for the pages themselves, which the layout suites
- *    cover; only dialogs, sheets and menus are read at both widths.
+ *    cover; only dialogs, sheets and menus are read at both widths;
+ *  - through every combination of choices: each drop-down is taken through
+ *    its choices with the others where they were left.
  *
- * The 385 entries recorded before the redesign are still read as they were
- * then, from everything in the page whether or not it can be seen, because
- * some of them never could be (the hidden inputs behind a switch or a
- * drop-down). Everything added since is counted only where a person can
- * reach it.
+ * Every entry counts only where a person can reach it (see `inspect`), on
+ * pages and in popups alike, whenever it was recorded. The exceptions are
+ * the page entries listed one by one in e2e/capabilities/unseen.json, each
+ * with its reason: they were in the page but never reachable at desktop
+ * width (the hidden input behind a switch or a drop-down, the tab bar's More
+ * link), and they are still required to be in the page. Recording never adds
+ * to that list.
+ *
+ * What "reach" does not catch: a control faded to nothing that still takes
+ * presses; one covered by a pseudo-element of what holds it, or covered
+ * anywhere but its middle; one too small to aim at (under 8px), which is not
+ * tested for cover; and one that can only be scrolled to sideways inside
+ * something that scrolls down. A choice whose name holds a figure the code
+ * owns is recorded with that figure. A drop-down whose list depends on
+ * another's is read again only when it shows a choice not seen in it before.
  */
 
 const BASELINE = join(__dirname, "capabilities", "baseline.json");
 const MOVED = join(__dirname, "capabilities", "moved.json");
+const UNSEEN = join(__dirname, "capabilities", "unseen.json");
 
 type Capability = string; // "kind: name"
 type Record_ = Record<string, Capability[]>;
@@ -82,13 +95,16 @@ type Choice = {
   at: number;
   /** What it shows as chosen, where that can be read without opening it. */
   shows: string;
-  /** Its choices, where they are in the page without opening it. */
+  /** Its choices, where they are in the page without opening it, and each one's place among its options or radios. */
   options?: string[];
+  optionAt?: number[];
 };
 type Reading = { caps: Capability[]; choices: Choice[] };
 
 const CHOICE = 'select, [role="combobox"], [role="radiogroup"]';
-const RADIO = '[role="radio"], input[type="radio"]';
+// A component library's radio is an element with the role, followed by a
+// hidden input that carries its value to the form. The input is not a choice.
+const RADIO = '[role="radio"], input[type="radio"]:not([aria-hidden="true"])';
 
 /** Choice controls whose choices are the household's own rows, not something the app offers. */
 const OWN_ROWS = [
@@ -103,31 +119,51 @@ const OWN_ROWS = [
 /** No single press, pick or fill may take longer than this; a stuck control fails here, by name. */
 const ACT = 8_000;
 
+type How = {
+  /** Name controls as the baseline first did, so the entries taken then can still be found. */
+  old?: boolean;
+  /** Count everything in the page, reachable or not. Only for the entries listed in unseen.json. */
+  all?: boolean;
+  /** How many levels out to look for a label beside an unlabelled field. */
+  far?: number;
+};
+
 /**
  * Read what a person can act on inside `scope`.
  *
- * With `seen` false this is the reading the baseline was first taken with, and
- * it must not change: everything in the page, named as it was then.
+ * A control counts only where a person can reach it:
+ *  - it is drawn: not display:none or visibility:hidden (its own or an
+ *    ancestor's), and neither it nor anything around it is inert or
+ *    aria-hidden. That leaves out the copy a component library keeps to carry
+ *    a switch's or a drop-down's value to the form, which nobody can act on;
+ *    the switch or drop-down is read instead;
+ *  - it is not faded to nothing with presses passing through it (opacity 0
+ *    and pointer-events none, as a closed sheet is left);
+ *  - it has a size, its own or its parent's;
+ *  - it is not cut off: nothing around it that clips without scrolling leaves
+ *    it wholly outside, and it is not off the screen with no way to scroll to
+ *    it (a fixed panel pushed or translated away, or a position off the edge
+ *    of the page). Being scrolled out of view inside something that scrolls
+ *    is not hidden: a person can scroll to it;
+ *  - it is not covered: once scrolled to, the point at its middle is the
+ *    control, something inside it, or the element that directly holds it. This is skipped for a
+ *    control too small to aim at, and for one that lets presses through (a
+ *    disabled button is still a button the form has).
+ * A slider, tick box, radio or file input that fails these still counts when
+ * what draws it passes them: a slider's input sits inside its thumb, a
+ * segmented control's radio under its label, a file input behind the area
+ * that opens it. A copy that is itself aria-hidden never does.
  *
- * With `seen` true it reads only what a person can reach, and names it better:
- *  - A control counts when it is drawn: not display:none or visibility:hidden
- *    (its own or an ancestor's), not inside something inert, aria-hidden or
- *    collapsed to nothing, and with a size, either its own or its parent's.
- *    The parent's is allowed because some controls are drawn by what holds
- *    them: a slider's input sits inside its thumb, a segmented control's
- *    radio under its label. Being scrolled out of view inside a scrolling
- *    sheet is not hidden: a person can scroll to it.
- *  - An input that is itself aria-hidden is left out. That is the copy a
- *    component library keeps to carry a switch's or a drop-down's value to the
- *    form; nobody can act on it. The switch or drop-down is read instead.
- *  - A field with no label of its own is named by the label beside it, where
- *    the first reading fell back to a placeholder: many fields are labelled
- *    only by position, and a placeholder of "6" names nothing.
- * `far` is how many levels out to look for that label.
+ * With `old` the names are those the baseline was first taken with, which
+ * must not change. Otherwise a field with no label of its own is named by the
+ * label beside it, where the first reading fell back to a placeholder: many
+ * fields are labelled only by position, and a placeholder of "6" names
+ * nothing. Fields and switches that share a name are also counted, so that
+ * one of a pair cannot go unnoticed.
  */
-async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Reading> {
+async function inspect(scope: Locator, { old = false, all = false, far = 1000 }: How = {}): Promise<Reading> {
   return scope.evaluate(
-    (root, { seen, far, CHOICE, RADIO }) => {
+    (root, { old, all, far, CHOICE, RADIO }) => {
       const clean = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
       // Figures change from run to run; a control is named by its words.
       const words = (s: string) =>
@@ -140,15 +176,74 @@ async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Readi
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0;
       };
-      const reachable = (el: Element) => {
-        if (!seen) return true;
+      const drawn = (el: Element) => {
         if (!el.checkVisibility({ visibilityProperty: true })) return false;
-        if (el.closest("[inert]") || el.parentElement?.closest('[aria-hidden="true"]')) return false;
-        for (let box = el.parentElement; box; box = box.parentElement) {
-          const r = box.getBoundingClientRect();
-          if ((r.width === 0 || r.height === 0) && getComputedStyle(box).overflow !== "visible") return false;
-        }
+        if (getComputedStyle(el).pointerEvents === "none" && !el.checkVisibility({ opacityProperty: true })) return false;
         return sized(el) || (!!el.parentElement && sized(el.parentElement));
+      };
+      // Where the control can be brought to: its own box, or the box of
+      // whatever scrolls it. Null when something cuts it off for good.
+      const within = (el: Element) => {
+        const own = el.getBoundingClientRect();
+        let box = { left: own.left, top: own.top, right: own.right, bottom: own.bottom };
+        let pinned = getComputedStyle(el).position === "fixed";
+        for (let up = el.parentElement; up && !pinned; up = up.parentElement) {
+          const style = getComputedStyle(up);
+          const r = up.getBoundingClientRect();
+          const clips = (o: string) => o !== "visible";
+          const scrolls = (o: string, more: boolean) => (o === "auto" || o === "scroll") && more;
+          if (up !== document.documentElement && up !== document.body) {
+            const x = scrolls(style.overflowX, up.scrollWidth > up.clientWidth);
+            const y = scrolls(style.overflowY, up.scrollHeight > up.clientHeight);
+            if (clips(style.overflowX)) box = x ? { ...box, left: r.left, right: r.right } : { ...box, left: Math.max(box.left, r.left), right: Math.min(box.right, r.right) };
+            if (clips(style.overflowY)) box = y ? { ...box, top: r.top, bottom: r.bottom } : { ...box, top: Math.max(box.top, r.top), bottom: Math.min(box.bottom, r.bottom) };
+            if (box.right - box.left < 1 || box.bottom - box.top < 1) return null;
+          }
+          pinned = style.position === "fixed";
+        }
+        if (pinned) {
+          // Held to the screen: the page's own scrolling cannot bring it back.
+          if (box.right < 1 || box.bottom < 1 || box.left > innerWidth - 1 || box.top > innerHeight - 1) return null;
+        } else {
+          const page = document.documentElement;
+          const left = box.left + scrollX;
+          const top = box.top + scrollY;
+          if (left + (box.right - box.left) < 1 || top + (box.bottom - box.top) < 1) return null;
+          if (left > Math.max(page.scrollWidth, innerWidth) - 1 || top > Math.max(page.scrollHeight, innerHeight) - 1) return null;
+        }
+        return box;
+      };
+      const uncovered = (el: Element) => {
+        const before = el.getBoundingClientRect();
+        if (before.width < 8 || before.height < 8) return true;
+        if (getComputedStyle(el).pointerEvents === "none") return true;
+        el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit) return true;
+        return el.contains(hit) || hit === el.parentElement;
+      };
+      // What draws a control that is not drawn itself: a slider's input is
+      // inside its thumb, a tick box or radio under its label, and a file
+      // input behind the area that opens it.
+      const holder = (el: Element) => {
+        if (!(el instanceof HTMLInputElement) || !["range", "radio", "checkbox", "file"].includes(el.type)) return null;
+        return el.closest("label") ?? (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null) ?? el.parentElement;
+      };
+      const inReach = (el: Element) => drawn(el) && within(el) !== null && uncovered(el);
+      const known = new Map<Element, boolean>();
+      const reachable = (el: Element) => {
+        if (all) return true;
+        let yes = known.get(el);
+        if (yes === undefined) {
+          const held = holder(el);
+          yes = !el.closest('[inert], [aria-hidden="true"]') && (inReach(el) || (!!held && inReach(held)));
+          known.set(el, yes);
+        }
+        return yes;
       };
       // The nearest label that is not some other control's: the last one
       // before the control, however far out (a slider's input sits deep
@@ -186,7 +281,7 @@ async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Readi
             if (label?.textContent) return label.textContent;
           }
         }
-        if (seen && el.matches('input, select, textarea, [role="switch"], [role="radiogroup"]')) {
+        if (!old && el.matches('input, select, textarea, [role="switch"], [role="radiogroup"]')) {
           const label = beside(el);
           if (label) return label;
         }
@@ -200,6 +295,13 @@ async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Readi
         );
       };
       const out = new Set<string>();
+      // How many controls share a name, for fields and switches only: a
+      // button repeated down a list is counted by the household's rows.
+      const shared = new Map<string, number>();
+      const add = (cap: string, countable = false) => {
+        out.add(cap);
+        if (countable && !old) shared.set(cap, (shared.get(cap) ?? 0) + 1);
+      };
       for (const a of root.querySelectorAll("a[href]")) {
         if (!reachable(a)) continue;
         const href = a.getAttribute("href") ?? "";
@@ -207,40 +309,43 @@ async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Readi
         // An account's own page is one capability whichever account it is,
         // and a link out is one whatever it is asked to look up.
         const to = href.replace(/\/accounts\/[0-9a-f-]{36}/, "/accounts/:id");
-        out.add(`link: ${seen && /^https?:/.test(to) ? to.replace(/[?#].*$/, "") : to}`);
+        add(`link: ${!old && /^https?:/.test(to) ? to.replace(/[?#].*$/, "") : to}`);
       }
       for (const el of root.querySelectorAll(
         'button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="radiogroup"], [role="radio"]'
       )) {
         if (!reachable(el)) continue;
         const name = words(labelOf(el));
-        if (name) out.add(`${el.getAttribute("role") ?? "button"}: ${name}`);
+        if (name) add(`${el.getAttribute("role") ?? "button"}: ${name}`, el.getAttribute("role") === "switch");
       }
       for (const el of root.querySelectorAll("input, select, textarea")) {
         const type = (el as HTMLInputElement).type;
         if (type === "hidden") continue;
-        if (seen && el.getAttribute("aria-hidden") === "true") continue;
         if (!reachable(el)) continue;
         const name = words(labelOf(el));
-        out.add(`field(${el.tagName === "INPUT" ? type : el.tagName.toLowerCase()}): ${name || "(unlabelled)"}`);
         // A tick box that stands for one of the household's own rows (an
-        // account to link to a goal) is also recorded by the kind of row,
+        // account to link to a goal) is recorded by the kind of row as well,
         // which is in its value, so a whole kind cannot go unnoticed and no
         // household's names are written down.
-        const row = seen && type === "checkbox" ? /^([a-z_]+):[0-9a-f-]{36}$/.exec((el as HTMLInputElement).value) : null;
-        if (row) out.add(`field(checkbox): (the household's own: ${row[1].replace(/_/g, " ")})`);
+        const row = !old && type === "checkbox" ? /^([a-z_]+):[0-9a-f-]{36}$/.exec((el as HTMLInputElement).value) : null;
+        add(`field(${el.tagName === "INPUT" ? type : el.tagName.toLowerCase()}): ${name || "(unlabelled)"}`, !row);
+        if (row) add(`field(checkbox): (the household's own: ${row[1].replace(/_/g, " ")})`);
       }
-      const choices: { name: string; at: number; shows: string; options?: string[] }[] = [];
-      if (seen) {
+      for (const [cap, n] of shared) if (n > 1) out.add(`${cap} (${n} of these)`);
+
+      const choices: { name: string; at: number; shows: string; options?: string[]; optionAt?: number[] }[] = [];
+      if (!old) {
         [...root.querySelectorAll(CHOICE)].forEach((el, at) => {
           if (!reachable(el)) return;
           const name = words(labelOf(el));
           if (el instanceof HTMLSelectElement) {
             const options = [...el.options].map((o) => clean(o.textContent));
-            choices.push({ name, at, shows: clean(el.selectedOptions[0]?.textContent), options });
+            choices.push({ name, at, shows: clean(el.selectedOptions[0]?.textContent), options, optionAt: options.map((_, i) => i) });
           } else if (el.getAttribute("role") === "radiogroup") {
-            const options = [...el.querySelectorAll(RADIO)].map((r) => clean(labelOf(r)));
-            choices.push({ name, at, shows: "", options });
+            // A segment counts when it, or the label that draws it, can be reached.
+            const radios = [...el.querySelectorAll(RADIO)].map((r, i) => ({ r, i }));
+            const there = radios.filter(({ r }) => reachable(r));
+            choices.push({ name, at, shows: "", options: there.map(({ r }) => clean(labelOf(r))), optionAt: there.map(({ i }) => i) });
           } else {
             choices.push({ name, at, shows: clean((el as HTMLElement).innerText) });
           }
@@ -248,7 +353,7 @@ async function inspect(scope: Locator, seen: boolean, far = 1000): Promise<Readi
       }
       return { caps: [...out].sort(), choices };
     },
-    { seen, far, CHOICE, RADIO }
+    { old, all, far, CHOICE, RADIO }
   );
 }
 
@@ -371,13 +476,14 @@ async function optionsOf(page: Page, control: () => Promise<Locator>, choice: Ch
   const none = async () => {};
   if (choice.options) {
     const native = (await (await control()).evaluate((el) => el.tagName)) === "SELECT";
+    const at = choice.optionAt ?? choice.options.map((_, i) => i);
     return {
       names: choice.options,
       close: none,
       pick: (i: number) =>
         step(where, `choose "${choice.options![i]}" in "${choice.name}"`, async () => {
-          if (native) await (await control()).selectOption({ index: i }, { timeout: ACT });
-          else await activate((await control()).locator(RADIO).nth(i));
+          if (native) await (await control()).selectOption({ index: at[i] }, { timeout: ACT });
+          else await activate((await control()).locator(RADIO).nth(at[i]));
         }),
     };
   }
@@ -414,6 +520,8 @@ type Work = {
   fill?: boolean;
   /** How far out to look for a label beside an unlabelled field. */
   far?: number;
+  /** Also read under the names the baseline was first taken with. For pages, which were. */
+  old?: boolean;
 };
 
 /**
@@ -422,11 +530,12 @@ type Work = {
  * and segmented control, and after each button that swaps its fields. What is
  * returned is all of it, with the choices themselves.
  */
-async function explore(page: Page, scope: Locator, where: string, { press = [], fill = false, far }: Work = {}) {
+async function explore(page: Page, scope: Locator, where: string, { press = [], fill = false, far, old = false }: Work = {}) {
   const found = new Set<Capability>();
   const note = async () => {
-    const reading = await inspect(scope, true, far);
+    const reading = await inspect(scope, { far });
     for (const cap of reading.caps) found.add(cap);
+    if (old) for (const cap of (await inspect(scope, { old: true, far })).caps) found.add(cap);
     return reading;
   };
   // A choice control is known by its name and which of that name it is.
@@ -462,7 +571,7 @@ async function explore(page: Page, scope: Locator, where: string, { press = [], 
       const choice = choices[next];
       const id = ids[next];
       const control = async () => {
-        const now = (await inspect(scope, true, far)).choices;
+        const now = (await inspect(scope, { far })).choices;
         const i = idsOf(now).indexOf(id);
         expect(i, `${where}: "${choice.name}" went away while it was being read`).toBeGreaterThanOrEqual(0);
         return scope.locator(CHOICE).nth(now[i].at);
@@ -505,33 +614,57 @@ async function explore(page: Page, scope: Locator, where: string, { press = [], 
 /* ─────────────────────────────────── pages ─────────────────────────────────── */
 
 /**
- * A page, read twice over and added together: as the baseline first read it,
- * and worked through as a person could. Some controls are fetched after the
- * page loads, and on a busy machine a single early read reported three of
- * them as lost, so while something expected is missing it is read again. One
- * that really is gone still is after the wait, so this costs time only when
- * something is missing.
+ * The few page entries that cannot be reached at desktop width and are still
+ * required: "<page> | <entry>" -> why. They are looked for among everything
+ * in the page, seen or not. The list is fixed: recording never adds to it,
+ * and each line is there for a reviewer to read.
  */
-async function readPage(page: Page, route: string, expected: Capability[] = []): Promise<Capability[]> {
+const readUnseen = () => JSON.parse(readFileSync(UNSEEN, "utf8")) as Record<string, string>;
+
+/**
+ * A page, worked through as a person could: every reading counts only what
+ * can be reached, under the names the baseline was first taken with and
+ * under the better ones. The entries unseen.json lists are then added if
+ * they are anywhere in the page.
+ *
+ * Some controls are fetched after the page loads, and on a busy machine a
+ * single early read reported three of them as lost, so while something
+ * expected is missing the page is read again, for as long as `patience`
+ * lasts. That is one allowance for all the pages together: a loss spread
+ * over many of them must end as the list of what is missing, not as a
+ * timeout.
+ */
+async function readPage(page: Page, route: string, expected: Capability[], patience: { left: number }): Promise<Capability[]> {
   const found = new Set<Capability>();
-  const until = Date.now() + 8_000;
+  const html = page.locator("html");
+  const unseen = Object.keys(readUnseen())
+    .filter((entry) => entry.startsWith(`${route} | `))
+    .map((entry) => entry.slice(route.length + 3));
   for (;;) {
-    for (const cap of (await inspect(page.locator("html"), false)).caps) found.add(cap);
+    const began = Date.now();
+    if (unseen.length) {
+      const everything = new Set((await inspect(html, { old: true, all: true })).caps);
+      for (const cap of unseen) if (everything.has(cap)) found.add(cap);
+    }
     // A label is looked for a few levels out, not across the whole page.
-    for (const cap of await explore(page, page.locator("html"), route, { far: 8 })) found.add(cap);
-    if (!expected.some((c) => !found.has(c)) || Date.now() > until) break;
+    for (const cap of await explore(page, html, route, { far: 8, old: true })) found.add(cap);
+    if (!expected.some((c) => !found.has(c)) || patience.left <= 0) break;
     await page.waitForTimeout(250);
+    patience.left -= Date.now() - began;
   }
   return [...found].sort();
 }
 
 async function collect(page: Page, expected: Record_ = {}): Promise<Record_> {
   const all: Record_ = {};
+  const patience = { left: 20_000 };
   for (const route of DASHBOARD_ROUTES) {
     await load(page, route);
-    all[route] = await readPage(page, route, expected[route]);
+    all[route] = await readPage(page, route, expected[route] ?? [], patience);
   }
-  if (await loadFirstAccount(page)) all["/accounts/:id"] = await readPage(page, "/accounts/:id", expected["/accounts/:id"]);
+  if (await loadFirstAccount(page)) {
+    all["/accounts/:id"] = await readPage(page, "/accounts/:id", expected["/accounts/:id"] ?? [], patience);
+  }
   return all;
 }
 
@@ -721,6 +854,23 @@ const keyOf = (popup: Popup) => `${popup.route} # ${popup.name}`;
 const isPopupKey = (key: string) => key.includes(" # ");
 const PHONE_ONLY = new Set(POPUPS.filter((p) => p.phoneOnly).map(keyOf));
 
+/**
+ * Wait for a popup to stop moving. A sheet slides and fades in, and read on
+ * the way it is somewhere it will not stay. Anything that never ends (a
+ * spinner) is not waited for, and nothing is waited for longer than a moment.
+ */
+const still = (box: Locator) =>
+  box.evaluate(async (el) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    await frame();
+    await frame();
+    const ending = el
+      .getAnimations({ subtree: true })
+      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map((a) => a.finished.catch(() => {}));
+    await Promise.race([Promise.all(ending), new Promise((done) => setTimeout(done, 2_000))]);
+  });
+
 /** Anything a popup can leave open over the page. */
 const overlays = (page: Page) => page.locator('[role="dialog"], [role="menu"], [role="listbox"]');
 
@@ -762,6 +912,7 @@ async function openPopup(page: Page, popup: Popup, last?: Popup): Promise<Locato
     }, `${keyOf(popup)}: could not be opened (step ${i + 1} of ${steps.length})`).toPass({ timeout: 30_000 });
   }
   await expect(box, `${keyOf(popup)}: more than one popup is open`).toHaveCount(1);
+  await still(box);
   return box;
 }
 
@@ -799,19 +950,29 @@ const only = (record: Record_, keep: (key: string) => boolean): Record_ =>
   Object.fromEntries(Object.entries(record).filter(([key]) => keep(key)));
 const flat = (record: Record_) => Object.entries(record).flatMap(([key, caps]) => caps.map((c) => `${key} | ${c}`));
 
+type Width = "desktop" | "phone";
+/** Whether a key in the record is something that exists, and is checked, at a width. */
+const existsAt = (width: Width) => (key: string) => (width === "desktop" ? !PHONE_ONLY.has(key) : isPopupKey(key));
+
 /**
  * Everything in this check's part of the baseline that is neither in `now`
- * nor recorded as moved. A move must name where it went, and that must exist:
- * in what was just read or, when it went somewhere another of these checks
- * reads (out of a page and into a sheet), in the baseline, which that check
- * holds the app to. A reason that is not a place is accepted only when it
- * says why in words.
+ * nor recorded as moved. A move must name where it went, and that must exist
+ * at the width being checked: in what was just read or, when it went
+ * somewhere another check reads at this same width (out of a page and into a
+ * dialog), in the baseline, which that check holds the app to. A desktop
+ * control cannot move into a sheet only a phone has, and a dialog's cannot
+ * move onto a page, which is never read at a phone's width. A reason that is
+ * not a place is accepted only when it says why in words.
  */
-function missingFrom(mine: (key: string) => boolean, now: Record_): string[] {
-  const baseline = readBaseline();
-  const moved = readMoved();
+function missingFrom(
+  mine: (key: string) => boolean,
+  now: Record_,
+  width: Width,
+  baseline: Record_ = readBaseline(),
+  moved: Record<string, string> = readMoved()
+): string[] {
   const present = new Set(flat(now));
-  const elsewhere = new Set(flat(only(baseline, (key) => !mine(key))));
+  const elsewhere = new Set(flat(only(baseline, (key) => !mine(key) && existsAt(width)(key))));
   return flat(only(baseline, mine)).filter((entry) => {
     if (present.has(entry)) return false;
     const to = moved[entry];
@@ -847,7 +1008,7 @@ test.describe("capability parity", () => {
       const stays = Object.fromEntries(
         Object.entries(baseline).map(([route, caps]) => [route, caps.filter((c) => !moved[`${route} | ${c}`])])
       );
-      const missing = missingFrom(mine, await collect(page, stays));
+      const missing = missingFrom(mine, await collect(page, stays), "desktop");
       expect(
         missing,
         `These capabilities existed before the redesign and are gone. Restore them, or record where each moved in e2e/capabilities/moved.json:\n${missing.join("\n")}`
@@ -862,7 +1023,7 @@ test.describe("capability parity", () => {
         const now = await collectPopups(page, here);
         if (updating) return addToBaseline(now);
 
-        const missing = missingFrom((key) => key.startsWith(`${route} # `) && !PHONE_ONLY.has(key), now);
+        const missing = missingFrom((key) => key.startsWith(`${route} # `) && !PHONE_ONLY.has(key), now, "desktop");
         expect(
           missing,
           `These fields and actions were in a dialog or menu and are gone. Restore them, or record where each moved in e2e/capabilities/moved.json:\n${missing.join("\n")}`
@@ -885,7 +1046,7 @@ test.describe("capability parity", () => {
         // here. The rest were recorded at desktop width and must be met.
         if (updating) addToBaseline(only(now, (key) => PHONE_ONLY.has(key)));
 
-        const missing = missingFrom((key) => key.startsWith(`${route} # `), now);
+        const missing = missingFrom((key) => key.startsWith(`${route} # `), now, "phone");
         expect(
           missing,
           `These fields and actions were recorded in a dialog, sheet or menu and are not in it at a phone's width. Restore them, or record where each moved in e2e/capabilities/moved.json:\n${missing.join("\n")}`
@@ -899,7 +1060,7 @@ test.describe("capability parity", () => {
       await enterDemoMode(page);
       const debt = POPUPS.find((p) => keyOf(p) === "/net-worth # Add Debt")!;
       const box = await openPopup(page, debt);
-      const before = (await inspect(box, true)).caps;
+      const before = (await inspect(box)).caps;
       expect(before).toContain("field(number): Balance ($)");
       expect(before).toContain("combobox: Debt Type");
       expect(before).toContain("button: Add Debt");
@@ -907,7 +1068,7 @@ test.describe("capability parity", () => {
       await box.evaluate((root) => {
         for (const el of root.querySelectorAll<HTMLElement>('input, button, [role="combobox"]')) el.style.display = "none";
       });
-      expect((await inspect(box, true)).caps, "controls hidden with display:none are still being counted").toEqual([]);
+      expect((await inspect(box)).caps, "controls hidden with display:none are still being counted").toEqual([]);
 
       // Hidden another way: the form collapsed to nothing, as a closed section is.
       await box.evaluate((root) => {
@@ -916,7 +1077,7 @@ test.describe("capability parity", () => {
         form.style.height = "0";
         form.style.overflow = "hidden";
       });
-      expect((await inspect(box, true)).caps, "controls inside a collapsed form are still being counted").toEqual([
+      expect((await inspect(box)).caps, "controls inside a collapsed form are still being counted").toEqual([
         "button: Close",
       ]);
     });
@@ -931,15 +1092,70 @@ test.describe("capability parity", () => {
     ).toEqual([]);
   });
 
+  test("a control cannot be recorded as moved to a width it is not checked at", () => {
+    const sheet = [...PHONE_ONLY][0];
+    const baseline = {
+      "/dashboard": ["button: Was on the page"],
+      [sheet]: ["button: Only in a phone's sheet"],
+      "/settings # Add Contribution": ["field(text): Was in the dialog"],
+      "/settings": ["field(text): Now on the page"],
+    };
+    const moved = {
+      "/dashboard | button: Was on the page": `${sheet} | button: Only in a phone's sheet`,
+      "/settings # Add Contribution | field(text): Was in the dialog": "/settings | field(text): Now on the page",
+    };
+    const pages = { "/dashboard": [], "/settings": ["field(text): Now on the page"] };
+    const dialog = { "/settings # Add Contribution": [] };
+
+    // Off a desktop page and into a sheet only a phone has: gone, at desktop.
+    expect(missingFrom((key) => !isPopupKey(key), pages, "desktop", baseline, moved)).toEqual([
+      "/dashboard | button: Was on the page",
+    ]);
+    // Out of a dialog and onto its page: fine at desktop, where the page is read...
+    expect(missingFrom((key) => key.startsWith("/settings # "), dialog, "desktop", baseline, moved)).toEqual([]);
+    // ...and gone at a phone's width, where it is not.
+    expect(missingFrom((key) => key.startsWith("/settings # "), dialog, "phone", baseline, moved)).toEqual([
+      "/settings # Add Contribution | field(text): Was in the dialog",
+    ]);
+  });
+
+  test("a control hidden on a page does not count, whenever it was recorded", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await enterDemoMode(page);
+    await load(page, "/accounts");
+    const before = await readPage(page, "/accounts", [], { left: 0 });
+    // One from the first record and one added since.
+    expect(before).toContain("button: Sync now");
+    expect(before).toContain("combobox: Account to import into");
+    expect(readBaseline()["/accounts"]).toEqual(expect.arrayContaining(["button: Sync now", "combobox: Account to import into"]));
+
+    await load(page, "/accounts");
+    await page.getByRole("button", { name: "Sync now", exact: true }).evaluate((el) => el.setAttribute("hidden", ""));
+    await page.getByRole("combobox", { name: "Account to import into" }).evaluate((el) => el.setAttribute("hidden", ""));
+    const after = await readPage(page, "/accounts", [], { left: 0 });
+    expect(after).not.toContain("button: Sync now");
+    expect(after).not.toContain("combobox: Account to import into");
+    // What unseen.json excuses is still found, and nothing else is let through.
+    expect(before.filter((cap) => !after.includes(cap)).sort()).toEqual(
+      ["button: Sync now", "combobox: Account to import into"].sort()
+    );
+  });
+
   test("the reader works on the markup the next changes bring", async ({ page }) => {
     // The redesign turns the switch into the browser's own, and some
-    // drop-downs and pairs of buttons into segmented controls. This guard has
-    // to read those without being edited by the change it is guarding, so it
-    // is run here against a dialog built that way: a native switch, a
-    // segmented control whose radios are not drawn, one made of buttons, a
-    // browser select, and fields that appear for one answer only.
+    // drop-downs and pairs of buttons into segmented controls, inside sheets
+    // that slide and fade. This guard has to read those without being edited
+    // by the change it is guarding, so it is run here against a sheet built
+    // that way: a native switch, a segmented control whose radios are not
+    // drawn, one made of buttons, one as the component library renders it, a
+    // browser select, fields that appear for one answer only, a pair of
+    // fields with one name, and every way of keeping a control in the page
+    // while putting it out of reach.
     await page.setContent(`
-      <style>.sr { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); }</style>
+      <style>
+        .sr { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); }
+        [role="dialog"] { position: fixed; top: 20px; left: 20px; width: 340px; max-height: 500px; overflow-y: auto; background: white; }
+      </style>
       <div role="dialog" aria-label="Made up">
         <label for="loan">Has a loan</label>
         <input id="loan" type="checkbox" role="switch" />
@@ -948,6 +1164,7 @@ test.describe("capability parity", () => {
         <div role="radiogroup" aria-label="Method">
           <label><input class="sr" type="radio" name="method" value="percent" checked />Percent</label>
           <label><input class="sr" type="radio" name="method" value="fixed" />Fixed</label>
+          <label style="display:none"><input class="sr" type="radio" name="method" value="gone" />Segment hidden with its label</label>
         </div>
         <div id="percent"><label for="p">Percent of salary</label><input id="p" type="number" /></div>
         <div id="fixed" hidden><label for="a">Amount</label><input id="a" type="number" /></div>
@@ -956,16 +1173,38 @@ test.describe("capability parity", () => {
         <div role="radiogroup" aria-labelledby="kind">
           <button type="button" role="radio" aria-checked="true">Build toward</button>
           <button type="button" role="radio" aria-checked="false">Pay down</button>
+          <button type="button" role="radio" aria-checked="false" style="display:none">Segment hidden</button>
         </div>
         <div id="pay" hidden><label for="t">Target balance</label><input id="t" type="number" /></div>
+
+        <div role="radiogroup" aria-label="Owner">
+          <span role="radio" aria-checked="true" tabindex="0">Mine</span>
+          <input type="radio" aria-hidden="true" tabindex="-1" style="position:absolute; opacity:0; pointer-events:none; margin:0" />
+          <span role="radio" aria-checked="false" tabindex="-1">Spouse</span>
+          <input type="radio" aria-hidden="true" tabindex="-1" style="position:absolute; opacity:0; pointer-events:none; margin:0" />
+        </div>
 
         <label for="often">Frequency</label>
         <select id="often"><option>Monthly</option><option>Yearly</option></select>
         <div id="yearly" hidden><label for="m">Month paid</label><input id="m" /></div>
 
+        <div><label>Years</label><input type="number" /></div>
+        <div><label>Years</label><input type="number" /></div>
+
         <div style="display:none"><label for="gone">Hidden at this width</label><input id="gone" /></div>
         <div style="height:0; overflow:hidden"><button type="button">Collapsed away</button></div>
         <div inert><button type="button">Inert</button></div>
+        <button type="button" style="opacity:0; pointer-events:none">Faded out</button>
+        <button type="button" style="position:fixed; left:-9999px">Off the edge</button>
+        <div style="position:fixed; left:0; right:0; bottom:0; transform:translateY(200vh)"><button type="button">Slid away</button></div>
+        <div style="max-height:20px; overflow:hidden"><p style="height:60px; margin:0"></p><button type="button">Below a fold that does not scroll</button></div>
+        <button type="button" aria-hidden="true">Hidden from everyone</button>
+        <div style="position:relative; height:30px">
+          <button type="button" style="height:30px">Covered</button>
+          <div style="position:absolute; inset:0; background:white"></div>
+        </div>
+
+        <div style="height:900px"></div>
         <button type="button">Save</button>
       </div>
       <script>
@@ -973,23 +1212,28 @@ test.describe("capability parity", () => {
         document.getElementById("loan").addEventListener("change", (e) => show("loan-fields", e.target.checked));
         for (const r of document.querySelectorAll('input[name="method"]'))
           r.addEventListener("change", () => { show("percent", r.value === "percent"); show("fixed", r.value === "fixed"); });
-        for (const b of document.querySelectorAll('button[role="radio"]'))
-          b.addEventListener("click", () => {
-            for (const o of document.querySelectorAll('button[role="radio"]')) o.setAttribute("aria-checked", String(o === b));
-            show("pay", b.textContent === "Pay down");
-          });
+        for (const group of document.querySelectorAll('[role="radiogroup"]'))
+          for (const b of group.querySelectorAll('[role="radio"]'))
+            b.addEventListener("click", () => {
+              for (const o of group.querySelectorAll('[role="radio"]')) o.setAttribute("aria-checked", String(o === b));
+              if (b.textContent === "Pay down" || b.textContent === "Build toward") show("pay", b.textContent === "Pay down");
+            });
         document.getElementById("often").addEventListener("change", (e) => show("yearly", e.target.value === "Yearly"));
       </script>
     `);
+    const began = Date.now();
     const found = await explore(page, page.getByRole("dialog"), "a made-up dialog", { press: ["Pay down"], fill: true });
     expect(found).toEqual(
       [
+        // "Save" is far below the fold of a sheet that scrolls: still reachable.
         "button: Save",
         "field(checkbox): Has a loan",
         "field(number): Amount",
         "field(number): Loan balance",
         "field(number): Percent of salary",
         "field(number): Target balance",
+        "field(number): Years",
+        "field(number): Years (2 of these)",
         "field(radio): Fixed",
         "field(radio): Percent",
         "field(select): Frequency",
@@ -1000,12 +1244,19 @@ test.describe("capability parity", () => {
         "option(Kind): Pay down",
         "option(Method): Fixed",
         "option(Method): Percent",
+        "option(Owner): Mine",
+        "option(Owner): Spouse",
         "radio: Build toward",
+        "radio: Mine",
         "radio: Pay down",
+        "radio: Spouse",
         "radiogroup: Kind",
         "radiogroup: Method",
+        "radiogroup: Owner",
         "switch: Has a loan",
       ].sort()
     );
+    // The library's hidden inputs are not waited on as if they were choices.
+    expect(Date.now() - began, "reading a small dialog took far too long").toBeLessThan(20_000);
   });
 });
