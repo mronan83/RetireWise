@@ -72,8 +72,8 @@ import { DASHBOARD_ROUTES, enterDemoMode } from "./helpers";
  * What "reach" does not catch: a control faded to nothing that still takes
  * presses; one covered by a pseudo-element of what holds it, or covered
  * anywhere but its middle; one too small to aim at (under 8px), which is not
- * tested for cover; and one that can only be scrolled to sideways inside
- * something that scrolls down. A choice whose name holds a figure the code
+ * tested for cover; and one pushed out sideways inside a box that scrolls
+ * sideways and not down, which is taken for a wide table. A choice whose name holds a figure the code
  * owns is recorded with that figure. A drop-down whose list depends on
  * another's is read again only when it shows a choice not seen in it before.
  */
@@ -142,9 +142,12 @@ type How = {
  *  - it has a size, its own or its parent's;
  *  - it is not cut off: nothing around it that clips without scrolling leaves
  *    it wholly outside, and it is not off the screen with no way to scroll to
- *    it (a fixed panel pushed or translated away, or a position off the edge
- *    of the page). Being scrolled out of view inside something that scrolls
- *    is not hidden: a person can scroll to it;
+ *    it (a fixed panel pushed or translated away, a position off the edge
+ *    of the page, or a place that only scrolling a sheet, a dialog, a menu,
+ *    the page or anything that scrolls down sideways would show). Being
+ *    scrolled down out of view inside something that scrolls is not hidden,
+ *    and nor is being along a wide table or a row that scrolls sideways and
+ *    not down: a person can scroll to it;
  *  - it is not covered: once scrolled to, the point at its middle is the
  *    control, something inside it, or the element that directly holds it. This is skipped for a
  *    control too small to aim at, and for one that lets presses through (a
@@ -193,8 +196,13 @@ async function inspect(scope: Locator, { old = false, all = false, far = 1000 }:
           const clips = (o: string) => o !== "visible";
           const scrolls = (o: string, more: boolean) => (o === "auto" || o === "scroll") && more;
           if (up !== document.documentElement && up !== document.body) {
-            const x = scrolls(style.overflowX, up.scrollWidth > up.clientWidth);
             const y = scrolls(style.overflowY, up.scrollHeight > up.clientHeight);
+            // Sideways scrolling counts only where it is meant: a wide table
+            // or a row of chips. A sheet, dialog or menu, and anything that
+            // scrolls down, scrolls sideways only because something in it was
+            // pushed out, and nobody would look there.
+            const panel = up === root || style.position === "fixed" || /^(dialog|menu)$/.test(up.getAttribute("role") ?? "");
+            const x = !panel && !y && scrolls(style.overflowX, up.scrollWidth > up.clientWidth);
             if (clips(style.overflowX)) box = x ? { ...box, left: r.left, right: r.right } : { ...box, left: Math.max(box.left, r.left), right: Math.min(box.right, r.right) };
             if (clips(style.overflowY)) box = y ? { ...box, top: r.top, bottom: r.bottom } : { ...box, top: Math.max(box.top, r.top), bottom: Math.min(box.bottom, r.bottom) };
             if (box.right - box.left < 1 || box.bottom - box.top < 1) return null;
@@ -209,7 +217,8 @@ async function inspect(scope: Locator, { old = false, all = false, far = 1000 }:
           const left = box.left + scrollX;
           const top = box.top + scrollY;
           if (left + (box.right - box.left) < 1 || top + (box.bottom - box.top) < 1) return null;
-          if (left > Math.max(page.scrollWidth, innerWidth) - 1 || top > Math.max(page.scrollHeight, innerHeight) - 1) return null;
+          // A page scrolls down, never sideways (e2e/mobile-layout.spec.ts holds it to that).
+          if (left > page.clientWidth - 1 || top > Math.max(page.scrollHeight, innerHeight) - 1) return null;
         }
         return box;
       };
@@ -365,6 +374,42 @@ async function step<T>(where: string, what: string, run: () => Promise<T>): Prom
     throw new Error(`${where}: could not ${what}.\n${e instanceof Error ? e.message : String(e)}`);
   }
 }
+
+/**
+ * Wait for a popup, or a page, to stop moving. A sheet slides in, and read on
+ * the way it is somewhere it will not stay: off the screen, where nothing in
+ * it counts. It can move two ways. One the browser knows about (CSS and Web
+ * Animations), which `arriving` waits to finish; anything that never ends (a
+ * spinner) is not waited for. The other is script moving it frame by frame,
+ * as src/lib/motion/spring.ts does, which the browser cannot report: so the
+ * box is watched until its place and size are the same for `frames` frames
+ * running. Nothing is waited for longer than two seconds.
+ */
+const still = (box: Locator, frames = 3, arriving = false) =>
+  box.evaluate(
+    async (el, { frames, arriving }) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const until = performance.now() + 2_000;
+      if (arriving) {
+        await frame();
+        await frame();
+        const ending = el
+          .getAnimations({ subtree: true })
+          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+          .map((a) => a.finished.catch(() => {}));
+        await Promise.race([Promise.all(ending), new Promise((done) => setTimeout(done, 2_000))]);
+      }
+      let last = "";
+      for (let same = 0; same < frames && performance.now() < until; ) {
+        await frame();
+        const r = el.getBoundingClientRect();
+        const now = [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 2) / 2).join(" ");
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    },
+    { frames, arriving }
+  );
 
 /** Let what a press changed reach the page before it is read. */
 const settle = (page: Page) =>
@@ -533,6 +578,8 @@ type Work = {
 async function explore(page: Page, scope: Locator, where: string, { press = [], fill = false, far, old = false }: Work = {}) {
   const found = new Set<Capability>();
   const note = async () => {
+    // A choice can make a sheet taller or shorter, and it springs to its new size.
+    await still(scope, 2);
     const reading = await inspect(scope, { far });
     for (const cap of reading.caps) found.add(cap);
     if (old) for (const cap of (await inspect(scope, { old: true, far })).caps) found.add(cap);
@@ -591,7 +638,6 @@ async function explore(page: Page, scope: Locator, where: string, { press = [], 
       for (const [i, option] of names.entries()) {
         if (!OWN_ROWS.includes(choice.name)) found.add(`option(${choice.name}): ${option}`);
         await pick(i);
-        await settle(page);
         // A choice can reveal fields, switches and other choice controls.
         await sweep();
       }
@@ -854,23 +900,6 @@ const keyOf = (popup: Popup) => `${popup.route} # ${popup.name}`;
 const isPopupKey = (key: string) => key.includes(" # ");
 const PHONE_ONLY = new Set(POPUPS.filter((p) => p.phoneOnly).map(keyOf));
 
-/**
- * Wait for a popup to stop moving. A sheet slides and fades in, and read on
- * the way it is somewhere it will not stay. Anything that never ends (a
- * spinner) is not waited for, and nothing is waited for longer than a moment.
- */
-const still = (box: Locator) =>
-  box.evaluate(async (el) => {
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
-    await frame();
-    await frame();
-    const ending = el
-      .getAnimations({ subtree: true })
-      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
-      .map((a) => a.finished.catch(() => {}));
-    await Promise.race([Promise.all(ending), new Promise((done) => setTimeout(done, 2_000))]);
-  });
-
 /** Anything a popup can leave open over the page. */
 const overlays = (page: Page) => page.locator('[role="dialog"], [role="menu"], [role="listbox"]');
 
@@ -912,7 +941,7 @@ async function openPopup(page: Page, popup: Popup, last?: Popup): Promise<Locato
     }, `${keyOf(popup)}: could not be opened (step ${i + 1} of ${steps.length})`).toPass({ timeout: 30_000 });
   }
   await expect(box, `${keyOf(popup)}: more than one popup is open`).toHaveCount(1);
-  await still(box);
+  await still(box, 6, true);
   return box;
 }
 
@@ -1080,6 +1109,18 @@ test.describe("capability parity", () => {
       expect((await inspect(box)).caps, "controls inside a collapsed form are still being counted").toEqual([
         "button: Close",
       ]);
+
+      // And a third: one field pushed off the side of the screen. The dialog
+      // can then be scrolled sideways to it, which nobody would think to do.
+      await box.evaluate((root) => {
+        const form = root.querySelector("form")!;
+        form.style.height = "";
+        form.style.overflow = "";
+        root.querySelector<HTMLElement>('input[name="currentBalance"]')!.style.transform = "translateX(200vw)";
+      });
+      const pushed = (await inspect(box)).caps;
+      expect(pushed, "a field pushed off the side of the screen is still being counted").not.toContain("field(number): Balance ($)");
+      expect(before.filter((cap) => !pushed.includes(cap))).toEqual(["field(number): Balance ($)"]);
     });
   });
 
@@ -1144,9 +1185,10 @@ test.describe("capability parity", () => {
   test("the reader works on the markup the next changes bring", async ({ page }) => {
     // The redesign turns the switch into the browser's own, and some
     // drop-downs and pairs of buttons into segmented controls, inside sheets
-    // that slide and fade. This guard has to read those without being edited
-    // by the change it is guarding, so it is run here against a sheet built
-    // that way: a native switch, a segmented control whose radios are not
+    // that slide up from below the screen, moved frame by frame by script.
+    // This guard has to read those without being edited by the change it is
+    // guarding, so it is run here against a sheet built that way, which waits
+    // below the screen and slides in on a spring when told to: a native switch, a segmented control whose radios are not
     // drawn, one made of buttons, one as the component library renders it, a
     // browser select, fields that appear for one answer only, a pair of
     // fields with one name, and every way of keeping a control in the page
@@ -1154,7 +1196,7 @@ test.describe("capability parity", () => {
     await page.setContent(`
       <style>
         .sr { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); }
-        [role="dialog"] { position: fixed; top: 20px; left: 20px; width: 340px; max-height: 500px; overflow-y: auto; background: white; }
+        [role="dialog"] { position: fixed; top: 20px; left: 20px; width: 340px; max-height: 500px; overflow-y: auto; background: white; transform: translateY(150vh); }
       </style>
       <div role="dialog" aria-label="Made up">
         <label for="loan">Has a loan</label>
@@ -1198,6 +1240,10 @@ test.describe("capability parity", () => {
         <button type="button" style="position:fixed; left:-9999px">Off the edge</button>
         <div style="position:fixed; left:0; right:0; bottom:0; transform:translateY(200vh)"><button type="button">Slid away</button></div>
         <div style="max-height:20px; overflow:hidden"><p style="height:60px; margin:0"></p><button type="button">Below a fold that does not scroll</button></div>
+        <div style="transform:translateX(200vw)"><button type="button">Pushed out sideways</button></div>
+        <div style="width:300px; overflow-x:auto; white-space:nowrap">
+          <span style="display:inline-block; width:600px"></span><button type="button">Last chip in a row that scrolls</button>
+        </div>
         <button type="button" aria-hidden="true">Hidden from everyone</button>
         <div style="position:relative; height:30px">
           <button type="button" style="height:30px">Covered</button>
@@ -1219,13 +1265,42 @@ test.describe("capability parity", () => {
               if (b.textContent === "Pay down" || b.textContent === "Build toward") show("pay", b.textContent === "Pay down");
             });
         document.getElementById("often").addEventListener("change", (e) => show("yearly", e.target.value === "Yearly"));
+
+        // The spring of src/lib/motion/spring.ts at its 0.35 s response,
+        // critically damped, stepped on requestAnimationFrame.
+        window.slideIn = () => {
+          const sheet = document.querySelector('[role="dialog"]');
+          const from = innerHeight * 1.5, rate = (2 * Math.PI) / 0.35, start = performance.now();
+          const step = (now) => {
+            const t = (now - start) / 1000;
+            const y = from * (1 + rate * t) * Math.exp(-rate * t);
+            if (y < 0.25) { sheet.style.transform = "none"; window.arrived = true; return; }
+            sheet.style.transform = "translateY(" + y + "px)";
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        };
       </script>
     `);
+    const sheet = page.getByRole("dialog");
+    // Below the screen, nothing in it can be reached...
+    expect((await inspect(sheet)).caps).toEqual([]);
+    // ...and once it is told to slide in, the first reading after the wait
+    // every popup gets is the whole of what it holds at rest.
+    await page.evaluate(() => (window as unknown as { slideIn: () => void }).slideIn());
+    await still(sheet, 6, true);
+    const first = (await inspect(sheet)).caps;
+    await page.waitForFunction(() => (window as unknown as { arrived?: boolean }).arrived === true);
+    expect(first).toEqual((await inspect(sheet)).caps);
+    expect(first).toEqual(expect.arrayContaining(["button: Save", "switch: Has a loan", "field(select): Frequency"]));
+
     const began = Date.now();
     const found = await explore(page, page.getByRole("dialog"), "a made-up dialog", { press: ["Pay down"], fill: true });
     expect(found).toEqual(
       [
-        // "Save" is far below the fold of a sheet that scrolls: still reachable.
+        // The last chip is along a row that scrolls sideways, and "Save" is
+        // far below the fold of a sheet that scrolls down: both reachable.
+        "button: Last chip in a row that scrolls",
         "button: Save",
         "field(checkbox): Has a loan",
         "field(number): Amount",
