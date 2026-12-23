@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useActionState } from "react";
+import { useId, useState, useEffect, useActionState } from "react";
 import { Plus, Trash2, Pencil, Wallet, Archive, RotateCcw, PauseCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -422,6 +423,7 @@ function ContributionRow({
             variant="ghost"
             size="icon"
             title={c.isActive ? "Retire this contribution" : "Put back in force"}
+            aria-label={c.isActive ? "Retire this contribution" : "Put back in force"}
             onClick={() => setContributionActive(c.id, !c.isActive)}
           >
             {c.isActive ? (
@@ -430,10 +432,10 @@ function ContributionRow({
               <RotateCcw className="h-3.5 w-3.5 text-muted-foreground" />
             )}
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)}>
+          <Button variant="ghost" size="icon" aria-label="Edit contribution" onClick={() => setEditOpen(true)}>
             <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={handleDelete}>
+          <Button variant="ghost" size="icon" aria-label="Delete contribution" onClick={handleDelete}>
             <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
           </Button>
         </div>
@@ -662,6 +664,7 @@ function EmployerFields({ c }: { c?: Contribution }) {
 }
 
 function AddContributionForm({ accounts, getIrsLimitForOwner, onSuccess }: { accounts: AccountInfo[]; getIrsLimitForOwner: (t: string, owner: string) => { limit: number | null; label: string }; onSuccess: () => void }) {
+  const methodId = useId();
   const [method, setMethod] = useState<"percent_of_salary" | "fixed_amount">(
     "percent_of_salary"
   );
@@ -736,24 +739,17 @@ function AddContributionForm({ accounts, getIrsLimitForOwner, onSuccess }: { acc
       </div>
 
       <div className="space-y-1">
-        <Label>How do you contribute?</Label>
-        <Select
+        <Label id={`${methodId}-method`}>How do you contribute?</Label>
+        <SegmentedControl
           name="contributionMethod"
-          defaultValue="percent_of_salary"
-          onValueChange={(v) =>
-            v && setMethod(v as "percent_of_salary" | "fixed_amount")
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="percent_of_salary">
-              Percentage of salary
-            </SelectItem>
-            <SelectItem value="fixed_amount">Fixed dollar amount</SelectItem>
-          </SelectContent>
-        </Select>
+          aria-labelledby={`${methodId}-method`}
+          options={[
+            { value: "percent_of_salary", label: "Percentage of salary" },
+            { value: "fixed_amount", label: "Fixed dollar amount" },
+          ]}
+          value={method}
+          onValueChange={setMethod}
+        />
       </div>
 
       {method === "percent_of_salary" ? (
@@ -891,6 +887,7 @@ function EditContributionForm({
   getIrsLimitForOwner: (t: string, owner: string) => { limit: number | null; label: string };
   onSuccess: () => void;
 }) {
+  const methodId = useId();
   const [method, setMethod] = useState<"percent_of_salary" | "fixed_amount">(
     c.contributionMethod as "percent_of_salary" | "fixed_amount"
   );
@@ -945,14 +942,17 @@ function EditContributionForm({
       </div>
 
       <div className="space-y-1">
-        <Label>Method</Label>
-        <Select name="contributionMethod" defaultValue={c.contributionMethod} onValueChange={(v) => v && setMethod(v as "percent_of_salary" | "fixed_amount")}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="percent_of_salary">% of salary</SelectItem>
-            <SelectItem value="fixed_amount">Fixed amount</SelectItem>
-          </SelectContent>
-        </Select>
+        <Label id={`${methodId}-method`}>Method</Label>
+        <SegmentedControl
+          name="contributionMethod"
+          aria-labelledby={`${methodId}-method`}
+          options={[
+            { value: "percent_of_salary", label: "% of salary" },
+            { value: "fixed_amount", label: "Fixed amount" },
+          ]}
+          value={method}
+          onValueChange={setMethod}
+        />
       </div>
 
       {method === "percent_of_salary" ? (

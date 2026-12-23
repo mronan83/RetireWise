@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AlertCircle, CheckCircle2, ArrowLeftRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Select,
   SelectContent,
@@ -81,6 +82,7 @@ function StatementCard({
   debts: ExistingAccount[];
   cash: ExistingAccount[];
 }) {
+  const fieldId = useId();
   const [target, setTarget] = useState<"debt" | "cash">(
     statement.target === "cash" ? "cash" : "debt"
   );
@@ -223,19 +225,17 @@ function StatementCard({
         {/* ---- where it goes ---- */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Record as</Label>
-            <Select
+            <Label id={`${fieldId}-target`}>Record as</Label>
+            <SegmentedControl
+              aria-labelledby={`${fieldId}-target`}
+              data-testid="statement-target"
+              options={[
+                { value: "debt", label: "A debt" },
+                { value: "cash", label: "A cash account" },
+              ]}
               value={target}
-              onValueChange={(v) => v && setTarget(v as "debt" | "cash")}
-            >
-              <SelectTrigger data-testid="statement-target">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="debt">A debt</SelectItem>
-                <SelectItem value="cash">A cash account</SelectItem>
-              </SelectContent>
-            </Select>
+              onValueChange={setTarget}
+            />
           </div>
 
           <div className="space-y-2">
@@ -286,16 +286,16 @@ function StatementCard({
           </div>
 
           <div className="space-y-2">
-            <Label>Owner</Label>
-            <Select value={owner} onValueChange={(v) => v && setOwner(v as "self" | "spouse")}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="self">Self</SelectItem>
-                <SelectItem value="spouse">Spouse</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label id={`${fieldId}-owner`}>Owner</Label>
+            <SegmentedControl
+              aria-labelledby={`${fieldId}-owner`}
+              options={[
+                { value: "self", label: "Self" },
+                { value: "spouse", label: "Spouse" },
+              ]}
+              value={owner}
+              onValueChange={setOwner}
+            />
           </div>
 
           <div className="space-y-2 sm:col-span-2">

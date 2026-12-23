@@ -172,11 +172,12 @@ function GoalRow({ goal, onEdit }: { goal: GoalView; onEdit: () => void }) {
               {formatCurrency(p.current)} / {formatCurrency(p.target)}
             </span>
           )}
-          <button onClick={onEdit} className="p-0.5 text-muted-foreground hover:text-primary">
+          <button onClick={onEdit} aria-label="Edit goal" className="p-0.5 text-muted-foreground hover:text-primary">
             <Pencil className="h-3 w-3" />
           </button>
           <button
             onClick={() => deleteGoal(goal.id)}
+            aria-label="Delete goal"
             className="p-0.5 text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="h-3 w-3" />

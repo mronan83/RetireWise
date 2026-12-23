@@ -11,9 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency } from "@/lib/utils/format";
 import { setCostBasis, clearCostBasis } from "@/lib/actions/holdings";
 import { cn } from "@/lib/utils";
+
+const MODES = [
+  { value: "total", label: "Total cost" },
+  { value: "per_share", label: "Per share" },
+] as const;
 
 export type BasisSource = "plaid" | "manual" | "derived" | null;
 
@@ -153,19 +159,12 @@ export function CostBasisDialog({
           </div>
 
           <form onSubmit={submit} className="space-y-4">
-            <div className="flex gap-2">
-              {(["total", "per_share"] as const).map((m) => (
-                <Button
-                  key={m}
-                  type="button"
-                  variant={mode === m ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setMode(m)}
-                >
-                  {m === "total" ? "Total cost" : "Per share"}
-                </Button>
-              ))}
-            </div>
+            <SegmentedControl
+              aria-label="Enter the cost as"
+              options={MODES}
+              value={mode}
+              onValueChange={setMode}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="cost-basis-amount">

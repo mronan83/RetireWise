@@ -1,0 +1,193 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { enterDemoMode } from "./helpers";
+
+/**
+ * The controls the redesign changed (#86, ADR-033): a choice of two is a
+ * segmented control with both in view, and a switch is the browser's own.
+ *
+ * Neither may change what a form sends. Each is driven here as a person
+ * would, by pointer and by keyboard, and the form is then asked what it
+ * would post. Nothing is saved.
+ */
+
+const DIALOG = '[role="dialog"]';
+
+/** What the form holding `inside` would post under `name`: its value, or null when it would post nothing. */
+const posted = (inside: Locator, name: string) =>
+  inside.evaluate((el, name) => new FormData(el.closest("form")!).get(name) as string | null, name);
+
+async function addContribution(page: Page) {
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  const dialog = page.locator(DIALOG);
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Add Contribution", exact: true }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  return dialog;
+}
+
+test.beforeEach(async ({ page }) => {
+  await enterDemoMode(page);
+});
+
+test("a segmented control posts what the drop-down posted and shows the same fields", async ({ page }) => {
+  const dialog = await addContribution(page);
+  const how = dialog.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
+  const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
+  const fixed = how.getByRole("radio", { name: "Fixed dollar amount", exact: true });
+
+  // As it opens: a percentage, and the field a percentage needs.
+  await expect(how.getByRole("radio")).toHaveCount(2);
+  await expect(percent).toBeChecked();
+  await expect(fixed).not.toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("percent_of_salary");
+  await expect(dialog.locator('input[name="contributionPercent"]')).toBeVisible();
+  await expect(dialog.locator('input[name="contributionAmount"]')).toHaveCount(0);
+
+  // The other choice swaps in the amount and its frequency, as it always did.
+  await fixed.click();
+  await expect(fixed).toBeChecked();
+  await expect(percent).not.toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("fixed_amount");
+  await expect(dialog.locator('input[name="contributionAmount"]')).toBeVisible();
+  await expect(dialog.locator('input[name="contributionPercent"]')).toHaveCount(0);
+  await expect(dialog.getByText("Frequency", { exact: true })).toBeVisible();
+});
+
+test("arrow keys move a segmented control's choice", async ({ page }) => {
+  const dialog = await addContribution(page);
+  const how = dialog.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
+  const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
+  const fixed = how.getByRole("radio", { name: "Fixed dollar amount", exact: true });
+
+  // Tab stops on the chosen segment only, as a group of radios does.
+  await expect(percent).toHaveAttribute("tabindex", "0");
+  await expect(fixed).toHaveAttribute("tabindex", "-1");
+
+  await percent.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(fixed).toBeChecked();
+  await expect(fixed).toBeFocused();
+  expect(await posted(how, "contributionMethod")).toBe("fixed_amount");
+  await expect(dialog.locator('input[name="contributionAmount"]')).toBeVisible();
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(percent).toBeChecked();
+  await expect(percent).toBeFocused();
+  expect(await posted(how, "contributionMethod")).toBe("percent_of_salary");
+
+  // Past the end it comes round again, and Home and End go to the ends.
+  await page.keyboard.press("ArrowLeft");
+  await expect(fixed).toBeChecked();
+  await page.keyboard.press("Home");
+  await expect(percent).toBeChecked();
+  await page.keyboard.press("End");
+  await expect(fixed).toBeChecked();
+  await expect(fixed).toBeFocused();
+});
+
+test("a segmented control shows every word on the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const whole = async (where: string) => {
+    const groups = page.locator(DIALOG).getByRole("radiogroup");
+    await expect(groups.first(), `${where}: no segmented control`).toBeVisible();
+    const problems = await groups.evaluateAll((els) =>
+      els.flatMap((group) => {
+        const out: string[] = [];
+        const g = group.getBoundingClientRect();
+        if (g.left < 0 || g.right > innerWidth + 0.5) out.push("the control runs off the screen");
+        for (const radio of group.querySelectorAll('[role="radio"]')) {
+          const r = radio.getBoundingClientRect();
+          const name = `"${radio.textContent}"`;
+          if (radio.scrollWidth > radio.clientWidth + 1 || radio.scrollHeight > radio.clientHeight + 1) out.push(`${name} is cut short`);
+          if (r.left < g.left - 0.5 || r.right > g.right + 0.5) out.push(`${name} spills out of the control`);
+          if (r.height < 32) out.push(`${name} is ${r.height}px tall, too small to press`);
+        }
+        return out;
+      })
+    );
+    expect(problems, where).toEqual([]);
+  };
+
+  // The longest wording there is: two segments of three words each.
+  await addContribution(page);
+  await whole("add contribution");
+
+  // The narrowest place there is: half a row, beside another field.
+  await page.goto("/net-worth", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add Debt" }).first().click();
+  await whole("add debt");
+  await expect(page.locator(DIALOG).getByRole("radiogroup", { name: "Owner", exact: true }).getByRole("radio")).toHaveText(["Mine", "Spouse"]);
+});
+
+test("a switch is the browser's own, turns by press, by label and by key, and posts on", async ({ page }) => {
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  // On a phone this section starts closed.
+  const retired = page.getByRole("switch", { name: "Spouse is already retired", exact: true });
+  if (!(await retired.isVisible())) await page.getByRole("button", { name: /Household & Retirement Preferences/ }).click();
+  await expect(retired).toBeVisible();
+
+  // One real tick box that says it is a switch, to Safari and to everyone else.
+  expect(await retired.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.getAttribute("role"), el.hasAttribute("switch")])).toEqual([
+    "INPUT",
+    "checkbox",
+    "switch",
+    true,
+  ]);
+  // And nothing beside it standing in for it.
+  await expect(page.locator('input[name="spouseIsRetired"]')).toHaveCount(1);
+
+  await retired.setChecked(false);
+  expect(await posted(retired, "spouseIsRetired"), "off posts nothing").toBeNull();
+
+  await retired.click();
+  await expect(retired).toBeChecked();
+  expect(await posted(retired, "spouseIsRetired")).toBe("on");
+
+  // Its label names it and turns it.
+  await page.locator("label", { hasText: "Spouse is already retired" }).click();
+  await expect(retired).not.toBeChecked();
+  expect(await posted(retired, "spouseIsRetired")).toBeNull();
+
+  await retired.focus();
+  await page.keyboard.press("Space");
+  await expect(retired).toBeChecked();
+  expect(await posted(retired, "spouseIsRetired")).toBe("on");
+});
+
+test("a switch in a dialog still shows what it controls, and can be pressed where it is", async ({ page }) => {
+  await page.goto("/net-worth", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add Vehicle" }).first().click();
+  const dialog = page.locator(DIALOG);
+  // It had no name before; its label gives it one now.
+  const loan = dialog.getByRole("switch", { name: "This vehicle has a loan", exact: true });
+  await expect(loan).toBeVisible();
+  await expect(loan).not.toBeChecked();
+  await expect(dialog.locator('input[name="loanBalance"]')).toHaveCount(0);
+
+  const box = (await loan.boundingBox())!;
+  expect(box.width, "the switch is too small to press").toBeGreaterThanOrEqual(30);
+  expect(box.x + box.width, "the switch runs off the screen").toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  await dialog.locator("label", { hasText: "This vehicle has a loan" }).click();
+  await expect(loan).toBeChecked();
+  await expect(dialog.locator('input[name="loanBalance"]')).toBeVisible();
+
+  await loan.click();
+  await expect(loan).not.toBeChecked();
+  await expect(dialog.locator('input[name="loanBalance"]')).toHaveCount(0);
+});
+
+test("the projection switches have names", async ({ page }) => {
+  await page.goto("/projections", { waitUntil: "networkidle" });
+  await page.getByText("More assumptions").click();
+  const catchUp = page.getByRole("switch", { name: /^Catch-Up Contributions/ });
+  const glide = page.getByRole("switch", { name: /^Risk Glide Path/ });
+  await expect(catchUp).toBeVisible();
+  await expect(glide).toBeVisible();
+  // Turning the glide path on brings up its risk levels, as before.
+  await glide.setChecked(true);
+  await expect(page.getByText("Starting Risk Level")).toBeVisible();
+  await glide.setChecked(false);
+  await expect(page.getByText("Starting Risk Level")).toHaveCount(0);
+});

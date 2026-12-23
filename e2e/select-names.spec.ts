@@ -9,6 +9,10 @@ import { enterDemoMode } from "./helpers";
  * was about to replace, and Settings showed `married_filing_jointly`. Each
  * form is opened here, because the name was right all along in the list and
  * wrong only while the list was closed.
+ *
+ * Some of those drop-downs are now segmented controls (#86): a choice of two
+ * with both in view. The same is asked of them: the choice is named in
+ * words, never by its stored value, and no name is cut short.
  */
 
 const TRIGGER = '[data-slot="select-trigger"]:visible';
@@ -51,6 +55,27 @@ async function expectNamed(page: Page, where: string, scope = "body", atLeast = 
 
 const DIALOG = '[data-slot="dialog-content"]';
 
+/**
+ * A segmented control shows every choice by name, in full, with one chosen,
+ * and the form is given that choice's stored value, which is never shown.
+ */
+async function expectSegments(page: Page, where: string, name: string, choices: string[], chosen: string, stored?: [string, string]) {
+  const group = page.locator(DIALOG).getByRole("radiogroup", { name, exact: true });
+  await expect(group, `${where}: no "${name}" control`).toBeVisible();
+  const radios = group.getByRole("radio");
+  await expect(radios).toHaveText(choices);
+  await expect(group.getByRole("radio", { checked: true })).toHaveText([chosen]);
+  const cut = await radios.evaluateAll((els) =>
+    els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent)
+  );
+  expect(cut, `${where}: names cut short in "${name}"`).toEqual([]);
+  if (stored) {
+    await expect(group.locator(`input[type="hidden"][name="${stored[0]}"]`)).toHaveValue(stored[1]);
+    for (const text of await radios.allInnerTexts()) expect(text, `${where}: "${name}" shows a stored value`).not.toBe(stored[1]);
+  }
+  return group;
+}
+
 test.beforeEach(async ({ page }) => {
   test.setTimeout(90_000);
   await enterDemoMode(page);
@@ -86,7 +111,8 @@ test("adding an account or a holding", async ({ page }) => {
   await open(page, "/accounts");
   await page.getByRole("button", { name: /add account/i }).first().click();
   await page.getByRole("button", { name: /add manually/i }).click();
-  await expectNamed(page, "add account", DIALOG, 3);
+  await expectSegments(page, "add account", "Whose account is this?", ["Mine", "Spouse"], "Mine", ["owner", "self"]);
+  await expectNamed(page, "add account", DIALOG, 2);
   await open(page, "/holdings");
   await page.getByRole("button", { name: /add holding/i }).first().click();
   await expectNamed(page, "add holding", DIALOG, 2);
@@ -96,20 +122,34 @@ test("adding and editing a contribution", async ({ page }) => {
   await open(page, "/settings");
   await page.getByRole("button", { name: /add contribution/i }).first().click();
   // A fixed amount is what brings up the frequency.
-  await page.locator(DIALOG).getByRole("combobox").filter({ hasText: "Percentage of salary" }).click();
-  await page.getByRole("option", { name: "Fixed dollar amount" }).click();
-  await expectNamed(page, "add contribution", DIALOG, 4);
+  const how = await expectSegments(
+    page, "add contribution", "How do you contribute?", ["Percentage of salary", "Fixed dollar amount"],
+    "Percentage of salary", ["contributionMethod", "percent_of_salary"]
+  );
+  await how.getByRole("radio", { name: "Fixed dollar amount" }).click();
+  await expectSegments(
+    page, "add contribution", "How do you contribute?", ["Percentage of salary", "Fixed dollar amount"],
+    "Fixed dollar amount", ["contributionMethod", "fixed_amount"]
+  );
+  await expectNamed(page, "add contribution", DIALOG, 3);
 
   await open(page, "/settings");
   await page.locator("button:has(svg.lucide-pencil)").first().click();
-  await expectNamed(page, "edit contribution", DIALOG, 3);
+  const method = page.locator(DIALOG).getByRole("radiogroup", { name: "Method", exact: true });
+  await expect(method.getByRole("radio")).toHaveText(["% of salary", "Fixed amount"]);
+  await expect(method.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(method.locator('input[type="hidden"][name="contributionMethod"]')).toHaveValue(/^(percent_of_salary|fixed_amount)$/);
+  await expectNamed(page, "edit contribution", DIALOG, 2);
 });
 
-for (const [button, count] of [["Add Property", 1], ["Add Cash", 2], ["Add Debt", 3], ["Add Vehicle", 3]] as const) {
+// Each has an owner, now a segmented control, and this many drop-downs besides.
+for (const [button, count] of [["Add Property", 0], ["Add Cash", 1], ["Add Debt", 2], ["Add Vehicle", 2]] as const) {
   test(`net worth: ${button}`, async ({ page }) => {
     await open(page, "/net-worth");
     await page.getByRole("button", { name: button }).first().click();
-    await expectNamed(page, button, DIALOG, count);
+    await expectSegments(page, button, "Owner", ["Mine", "Spouse"], "Mine", ["owner", "self"]);
+    if (count > 0) await expectNamed(page, button, DIALOG, count);
+    else await expect(page.locator(DIALOG).locator(TRIGGER)).toHaveCount(0);
   });
 }
 
@@ -133,7 +173,11 @@ test("adding a contribution from an account's own page", async ({ page }) => {
     if (await add.first().isVisible()) break;
   }
   await add.first().click();
-  await page.locator(DIALOG).getByRole("combobox").filter({ hasText: "% of salary" }).click();
-  await page.getByRole("option", { name: "Fixed dollar amount" }).click();
-  await expectNamed(page, "account contribution", DIALOG, 2);
+  const how = await expectSegments(
+    page, "account contribution", "How do you contribute?", ["% of salary", "Fixed dollar amount"],
+    "% of salary", ["contributionMethod", "percent_of_salary"]
+  );
+  // A fixed amount is what brings up the frequency.
+  await how.getByRole("radio", { name: "Fixed dollar amount" }).click();
+  await expectNamed(page, "account contribution", DIALOG, 1);
 });

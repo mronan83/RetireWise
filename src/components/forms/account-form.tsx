@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useActionState } from "react";
+import { useId, useState, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Select,
   SelectContent,
@@ -20,6 +21,8 @@ import {
 } from "@/lib/constants";
 import type { Account } from "@/lib/types";
 
+const OWNER_OPTIONS = Object.entries(ACCOUNT_OWNER_LABELS).map(([value, label]) => ({ value, label }));
+
 type Props = {
   account?: Account;
   action: (formData: FormData) => Promise<void>;
@@ -27,6 +30,7 @@ type Props = {
 };
 
 export function AccountForm({ account, action, onSuccess }: Props) {
+  const fieldId = useId();
   const [taxTreatment, setTaxTreatment] = useState<string>(
     account?.taxTreatment || "taxable"
   );
@@ -61,19 +65,13 @@ export function AccountForm({ account, action, onSuccess }: Props) {
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="owner">Whose account is this?</Label>
-        <Select name="owner" defaultValue={account?.owner || "self"}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(ACCOUNT_OWNER_LABELS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label id={`${fieldId}-owner`}>Whose account is this?</Label>
+        <SegmentedControl
+          name="owner"
+          aria-labelledby={`${fieldId}-owner`}
+          options={OWNER_OPTIONS}
+          defaultValue={account?.owner || "self"}
+        />
       </div>
 
       <div className="space-y-2">
