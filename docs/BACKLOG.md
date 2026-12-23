@@ -630,24 +630,13 @@ Plaid security types map "etf" and "mutual fund" to `us_stock` in `src/lib/plaid
 
 The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before most mutual funds post their price, so it records each fund at the day before's price under today's date. The dashboard's daily change no longer reads it (#78), but the value chart, the account returns and the large-move alert do, so there a fund's move lands a day late and a day's account return mixes two sessions. Each holding now carries the time its price was struck and its previous close, so the snapshot can record each position under its price's session, or restate the day before once a fund's price posts.
 
-### 86. Redesign, phase 3: sheets, springs and switches
-
-- Type: Gap
-- Priority: P2
-- Effort: M
-- Severity: Low
-- Blocker: None
-- Source: NFR-UX-04
-
-The capability record now covers every dialog's fields and actions, at desktop and phone widths (23 Dec), which had to come first. Still to do: on phones, dialogs become bottom sheets that follow the finger, project a flick and can be grabbed mid-motion, with the page scaling back behind them; pull to refresh gains rubber-banding and a spring; settings switches become Safari's native switch, which carries haptics on iOS 18; choices of two or three become segmented controls. Every field and action keeps its place in the sheet.
-
 ### 87. Redesign, phase 4: every screen
 
 - Type: Gap
 - Priority: P2
 - Effort: L
 - Severity: Low
-- Blocker: #86
+- Blocker: #100
 - Source: NFR-UX-04
 
 All fourteen signed-in pages restyled: inset grouped lists, large figures set by hierarchy, empty states that say what to do, charts that respect Reduce Motion. Done one or two pages per pull request, each passing the capability check and the phone layout suites.
@@ -685,6 +674,61 @@ GitHub's `ubuntu-latest` became Ubuntu 26.04 in December 2026, and Playwright 1.
 
 Close and reopen the installed app and look at the title and buttons beside the clock. If they are still blurred, remove RetireWise from the Home Screen and add it again: the phone keeps the status-bar style an app had when it was added. Then sign in and turn notifications on again in Settings, since both may go with the old icon.
 
+### 96. Confirm on an iPhone how the sheets, switches and pull to refresh feel
+
+- Type: Verify
+- Priority: P1
+- Effort: S
+- Severity: Medium
+- Blocker: Your iPhone, after the next release
+- Source: Redesign phase 3 (#86), GAP-55
+
+Three things no browser in CI can show. Turn a switch in Settings or in a form: on iOS 18 it should look like the system switch and give a small tap. Open a form such as Add Contribution: it should come up as a sheet that follows your finger, can be flicked away and caught again, and keeps the field you are typing in above the keyboard. Pull down on the dashboard: the arrow should resist more the further you pull and spring back when you let go. Say what feels wrong, if anything does.
+
+### 97. A goal or a contribution is deleted at one tap
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: Found while naming the buttons in #86, GAP-56
+
+The trash button beside a goal on the dashboard, and beside a contribution in Settings and on an account's page, deletes at once. Deleting a net worth row or an account asks first. Ask before these too, in the app's own confirmation, and make sure the capability record still reads the button.
+
+### 98. Many form fields are not tied to their labels
+
+- Type: Defect
+- Priority: P2
+- Effort: M
+- Severity: Medium
+- Blocker: None
+- Source: Found while converting controls in #86, GAP-57
+
+In the net worth forms, the contribution forms and the projection sliders, a label sits above most fields with nothing joining the two, so the field has no accessible name and tapping the label does nothing. Tie each label to its field. The names in the capability record should not change, since it already reads the label beside a field; check that it passes without a move.
+
+### 99. An account's contribution form lists frequencies by their stored values
+
+- Type: Defect
+- Priority: P3
+- Effort: S
+- Severity: Low
+- Blocker: None
+- Source: Found while converting controls in #86, GAP-58
+
+Add Contribution on an account's page offers "biweekly" and "semi-monthly" where the same form in Settings says "Per paycheck (biweekly, 26x/yr)". Use one list of names for both. The five choices are in the capability record under the old wording, so each needs a line in `e2e/capabilities/moved.json`.
+
+### 100. Harden the capability check before every screen is restyled
+
+- Type: Tech Debt
+- Priority: P1
+- Effort: M
+- Severity: Medium
+- Blocker: None
+- Source: NFR-UX-05's stated limits, GAP-59
+
+The check reads only the tab a page opens on, and never types into a page's own fields, so a control behind a second tab, or one that appears only once a field is filled, could be lost without failing. Read every tab of every page and record what is there, and decide which of the other limits NFR-UX-05 lists are worth closing, before phase 4 (#87) changes every page.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
@@ -699,13 +743,21 @@ Close and reopen the installed app and look at the title and buttons beside the 
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1 and 2 are done, and so are the two defects found on the way (#90, #91), so #86 is next.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1, 2 and 3 are done, and so are the two defects found on the way (#90, #91). #100 comes before #87: the check reads only the tab a page opens on, and phase 4 changes every page. Then #87. #96 is yours, on your iPhone, after the release that carries phase 3.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
 - #55, #29 and #30 are done (2–3 Oct): one tested engine answers everywhere. You answered Q10 on 3 Oct: the landing-page claim stays, and the withdrawal-order comparison stays as it is.
 
 ## Done
+
+### 86. Redesign, phase 3: sheets, springs and switches
+
+- Type: Gap
+- Closed: 2026-12-23
+- In: PR 22 (the capability record), then the sheets and the controls pull requests
+
+The capability record came first: every dialog's, sheet's and menu's fields and actions, at desktop and phone widths. Then, on phones, dialogs became bottom sheets. And the controls: pull to refresh rubber-bands and springs home at the speed the finger left it; every switch is the browser's own tick box, which Safari draws as the system switch, with a haptic tap on iOS 18; and a choice of two with short names is a segmented control (an owner, how a contribution is made, a statement's kind and owner, a cost basis as a total or per share). Drop-downs whose wording does not fit a segment stay drop-downs: File Format, Risk Tolerance, Salary growth, Tax Filing Status, Tax Treatment and Vesting. Nothing was removed from the record; 22 moves are written down in `e2e/capabilities/moved.json`. How it feels on a real iPhone is #96.
 
 ### 94. The bars on an iPhone are blurred, mis-sized and see-through
 
