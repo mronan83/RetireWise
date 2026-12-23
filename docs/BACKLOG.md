@@ -639,7 +639,7 @@ The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before m
 - Blocker: None
 - Source: NFR-UX-04
 
-First, extend the capability record to every dialog's fields and actions. Then, on phones, dialogs become bottom sheets that follow the finger, project a flick and can be grabbed mid-motion, with the page scaling back behind them; pull to refresh gains rubber-banding and a spring; settings switches become Safari's native switch, which carries haptics on iOS 18; choices of two or three become segmented controls. Every field and action keeps its place in the sheet.
+The capability record now covers every dialog's fields and actions, at desktop and phone widths (23 Dec), which had to come first. Still to do: on phones, dialogs become bottom sheets that follow the finger, project a flick and can be grabbed mid-motion, with the page scaling back behind them; pull to refresh gains rubber-banding and a spring; settings switches become Safari's native switch, which carries haptics on iOS 18; choices of two or three become segmented controls. Every field and action keeps its place in the sheet.
 
 ### 87. Redesign, phase 4: every screen
 
