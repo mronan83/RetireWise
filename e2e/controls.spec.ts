@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { enterDemoMode } from "./helpers";
+import { atRest, enterDemoMode } from "./helpers";
 
 /**
  * The controls the redesign changed (#86, ADR-033): a choice of two is a
@@ -252,4 +252,124 @@ test("a switch stays as it was set when a save fails", async ({ page }) => {
   await expect(dialog.locator('input[name="employerMatchRate"]')).toBeVisible();
   await expect(match).toBeChecked();
   expect(await posted(match, "hasEmployerMatch"), "a second save would post the switch as off").toBe("on");
+});
+
+/* ───────────── inside a sheet, which is what a dialog is on a phone ───────────── */
+
+/** How far below its resting place a sheet is drawn. */
+const sheetOffset = (sheet: Locator) => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().bottom - window.innerHeight));
+
+/**
+ * A finger dragged from the middle of `from`, as the Pointer Events the sheet
+ * listens for (e2e/sheets.spec.ts does the same: Playwright's WebKit will not
+ * build a Touch). Moves are spaced in real time, since speed decides what
+ * letting go does. Such events move a sheet; they never press anything.
+ */
+async function drag(from: Locator, dx: number, dy: number, hold = 0) {
+  await from.evaluate(
+    async (el, { dx, dy, hold }) => {
+      const r = el.getBoundingClientRect();
+      let x = r.left + r.width / 2;
+      let y = r.top + r.height / 2;
+      const send = (type: string) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 0,
+            pointerType: "touch",
+            isPrimary: true,
+            button: 0,
+            buttons: type === "pointerup" ? 0 : 1,
+            clientX: x,
+            clientY: y,
+          })
+        );
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      send("pointerdown");
+      for (let i = 0; i < 8; i++) {
+        await wait(16);
+        x += dx / 8;
+        y += dy / 8;
+        send("pointermove");
+      }
+      if (hold) await wait(hold);
+      send("pointerup");
+    },
+    { dx, dy, hold }
+  );
+}
+
+test("in a sheet, a tap turns a segment and a switch, and a swipe across a segment moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheet = await addContribution(page);
+  await atRest(sheet);
+  expect(await sheetOffset(sheet), "the dialog is not a sheet resting on the bottom edge").toBe(0);
+
+  const how = sheet.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
+  const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
+  const fixed = how.getByRole("radio", { name: "Fixed dollar amount", exact: true });
+
+  await fixed.tap();
+  await expect(fixed).toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("fixed_amount");
+  await percent.tap();
+  await expect(percent).toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("percent_of_salary");
+
+  const match = sheet.getByRole("switch", { name: "Employer match", exact: true });
+  await match.tap();
+  await expect(match).toBeChecked();
+  await match.tap();
+  await expect(match).not.toBeChecked();
+  await atRest(sheet);
+  expect(await sheetOffset(sheet), "tapping moved the sheet").toBe(0);
+
+  // A finger sliding across the segments is not a pull on the sheet.
+  await drag(fixed, -90, 4);
+  await atRest(sheet);
+  expect(await sheetOffset(sheet), "a sideways swipe on a segment moved the sheet").toBe(0);
+  await expect(how.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(percent).toBeChecked();
+});
+
+test("in a sheet, a drag down that starts on a segment leaves the control whole", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheet = await addContribution(page);
+  await atRest(sheet);
+  const how = sheet.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
+  const percent = how.getByRole("radio", { name: "Percentage of salary", exact: true });
+  const fixed = how.getByRole("radio", { name: "Fixed dollar amount", exact: true });
+
+  // A short pull, held and let go: the sheet may follow, and comes back.
+  await drag(fixed, 0, 60, 300);
+  await atRest(sheet);
+  await expect(sheet).toBeVisible();
+  expect(await sheetOffset(sheet), "the sheet did not come back to rest").toBe(0);
+  // The control is neither half-turned nor stuck: one choice, the form agrees, and a tap still works.
+  await expect(how.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(percent).toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("percent_of_salary");
+  await fixed.tap();
+  await expect(fixed).toBeChecked();
+  expect(await posted(how, "contributionMethod")).toBe("fixed_amount");
+
+  // A long, fast one may take the sheet away, as a pull anywhere in its body does. Either
+  // way nothing is left half done: it is gone, or at rest with one choice.
+  await drag(fixed, 0, 500);
+  await expect(async () => {
+    if (await sheet.count()) {
+      await atRest(sheet);
+      expect(await sheetOffset(sheet)).toBe(0);
+      await expect(how.getByRole("radio", { checked: true })).toHaveCount(1, { timeout: 1_000 });
+    }
+  }).toPass({ timeout: 5_000 });
+
+  // Opened again, it is as a new form is.
+  const again = await addContribution(page);
+  await atRest(again);
+  const fresh = again.getByRole("radiogroup", { name: "How do you contribute?", exact: true });
+  await expect(fresh.getByRole("radio", { checked: true })).toHaveText(["Percentage of salary"]);
+  await fresh.getByRole("radio", { name: "Fixed dollar amount", exact: true }).tap();
+  await expect(fresh.getByRole("radio", { checked: true })).toHaveText(["Fixed dollar amount"]);
 });

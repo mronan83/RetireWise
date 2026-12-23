@@ -97,3 +97,20 @@ test("a pull on the dimmed page around an open dialog does not refresh", async (
   expect(refreshed, "a pull with a dialog open should not refresh").toBe(false);
   await expect(dialog).toBeVisible();
 });
+
+test("once a dialog is told to close, the page can be pulled again", async ({ page }) => {
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Add Goal", exact: true }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  // On a phone it is a sheet, which lets presses through while it slides away; then it is gone.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[role="dialog"]')].every((el) => getComputedStyle(el).pointerEvents === "none")
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const request = dataRequest(page);
+  await pull(page, 120, 420);
+  await request;
+});
