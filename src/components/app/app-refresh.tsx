@@ -45,11 +45,21 @@ export function RefreshButton() {
   );
 }
 
+/** Whether a dialog or sheet is open: in the page, drawn, and taking presses. */
+function overlayOpen() {
+  for (const el of document.querySelectorAll('[role="dialog"], [data-slot="sheet-content"]')) {
+    const style = getComputedStyle(el);
+    if (el.getClientRects().length > 0 && style.visibility !== "hidden" && style.pointerEvents !== "none") return true;
+  }
+  return false;
+}
+
 /**
  * Pull down from the top of the page and let go to refresh.
  *
- * Touch only. A pull starts only with the page scrolled to the top and
- * never inside a dialog, sheet or anything marked `data-no-pull`, so it
+ * Touch only. A pull starts only with the page scrolled to the top, never
+ * inside anything marked `data-no-pull` and never while a dialog or sheet
+ * is open, on it or on the dimmed page around it, so it
  * cannot fire while someone is scrolling a list or filling in a form.
  */
 export function PullToRefresh({ children }: { children: React.ReactNode }) {
@@ -72,6 +82,9 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
       const target = e.target as Element | null;
       if (window.scrollY > 0 || e.touches.length !== 1) return;
       if (target?.closest?.('[role="dialog"], [data-slot="sheet-content"], [data-no-pull]')) return;
+      // Nor while a dialog or sheet is open at all: the dimmed page around
+      // it is not inside it, and a drag there is not a pull either.
+      if (overlayOpen()) return;
       release.current?.stop();
       drop();
       startY.current = e.touches[0].clientY;

@@ -135,10 +135,19 @@ test("adding and editing a contribution", async ({ page }) => {
 
   await open(page, "/settings");
   await page.locator("button:has(svg.lucide-pencil)").first().click();
-  const method = page.locator(DIALOG).getByRole("radiogroup", { name: "Method", exact: true });
-  await expect(method.getByRole("radio")).toHaveText(["% of salary", "Fixed amount"]);
-  await expect(method.getByRole("radio", { checked: true })).toHaveCount(1);
-  await expect(method.locator('input[type="hidden"][name="contributionMethod"]')).toHaveValue(/^(percent_of_salary|fixed_amount)$/);
+  // The seeded contributions, by label, and how each is made (scripts/seed-demo.ts).
+  const seeded: Record<string, [string, string]> = {
+    "401k Employee + Match": ["% of salary", "percent_of_salary"],
+    "403b Employee + Match": ["% of salary", "percent_of_salary"],
+    "Roth IRA Max": ["Fixed amount", "fixed_amount"],
+    "HSA Family Max": ["Fixed amount", "fixed_amount"],
+  };
+  const opened = await page.locator(DIALOG).locator('input[name="label"]').inputValue();
+  expect(Object.keys(seeded), "the contribution opened is not one the demo household is seeded with").toContain(opened);
+  const [chosen, stored] = seeded[opened];
+  // The segment chosen, the value the form holds and the contribution opened all agree.
+  await expectSegments(page, "edit contribution", "Method", ["% of salary", "Fixed amount"], chosen, ["contributionMethod", stored]);
+  await expect(page.locator(DIALOG).locator(`input[name="${stored === "percent_of_salary" ? "contributionPercent" : "contributionAmount"}"]`)).toBeVisible();
   await expectNamed(page, "edit contribution", DIALOG, 2);
 });
 

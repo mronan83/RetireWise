@@ -200,3 +200,56 @@ test("the projection switches have names", async ({ page }) => {
   await glide.setChecked(false);
   await expect(page.getByText("Starting Risk Level")).toHaveCount(0);
 });
+
+/** Fill what Add Contribution requires, so that a submit would go through to the server. */
+async function fillContribution(dialog: Locator) {
+  await dialog.locator('input[name="label"]').fill("A test contribution");
+  await dialog.locator('input[name="contributionPercent"]').fill("6");
+}
+
+test("Enter on a switch turns it and does not submit the form", async ({ page }) => {
+  const dialog = await addContribution(page);
+  await fillContribution(dialog);
+  const posts: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts.push(r.url());
+  });
+
+  const match = dialog.getByRole("switch", { name: "Employer match", exact: true });
+  await expect(match).not.toBeChecked();
+  await match.focus();
+  await page.keyboard.press("Enter");
+  await expect(match).toBeChecked();
+  await expect(dialog.locator('input[name="employerMatchRate"]')).toBeVisible();
+  expect(await posted(match, "hasEmployerMatch")).toBe("on");
+
+  await page.keyboard.press("Enter");
+  await expect(match).not.toBeChecked();
+  expect(await posted(match, "hasEmployerMatch")).toBeNull();
+
+  // Nothing was sent, and the form is still open and unsaved.
+  await page.waitForTimeout(500);
+  expect(posts, "pressing Enter on a switch submitted the form").toEqual([]);
+  await expect(dialog.locator('input[name="label"]')).toHaveValue("A test contribution");
+});
+
+test("a switch stays as it was set when a save fails", async ({ page }) => {
+  // Demo mode refuses every write, so this save fails, and a form resets its
+  // fields when its action returns. The switch must not go back to off while
+  // the fields it brought up stay on screen.
+  const dialog = await addContribution(page);
+  await fillContribution(dialog);
+  const match = dialog.getByRole("switch", { name: "Employer match", exact: true });
+  await match.setChecked(true);
+  await dialog.locator('input[name="employerMatchRate"]').fill("1");
+  expect(await posted(match, "hasEmployerMatch")).toBe("on");
+
+  await dialog.getByRole("button", { name: "Add Contribution", exact: true }).click();
+  await expect(dialog.locator(".text-destructive").first(), "the save was expected to be refused").toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Add Contribution", exact: true })).toBeEnabled();
+  await page.waitForTimeout(300);
+
+  await expect(dialog.locator('input[name="employerMatchRate"]')).toBeVisible();
+  await expect(match).toBeChecked();
+  expect(await posted(match, "hasEmployerMatch"), "a second save would post the switch as off").toBe("on");
+});

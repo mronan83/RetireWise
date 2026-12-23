@@ -26,12 +26,37 @@ type SwitchProps = Omit<React.ComponentProps<"input">, "type" | "role" | "size" 
  * knows the attribute, so everywhere else the same input is drawn as a
  * switch by the classes below. Either way it is one real form control: it
  * posts "on" when on and nothing when off, a `<label for>` names it and
- * turns it, and Space works, with no hidden copy to keep in step.
+ * turns it, and Space and Enter turn it, with no hidden copy to keep in step.
  *
  * `role="switch"` is said outright: a bare tick box has the role "checkbox",
  * and the tests and the capability record find switches by their role.
  */
-function Switch({ className, size = "default", onCheckedChange, ...props }: SwitchProps) {
+function Switch({ className, size = "default", onCheckedChange, onKeyDown, ref, ...props }: SwitchProps) {
+  const input = React.useRef<HTMLInputElement | null>(null)
+  const { checked } = props
+
+  // A form resets its fields after its action returns, a failed save
+  // included, and the browser then puts a tick box back to how it started.
+  // A switch whose state the app holds must not move with it: the fields it
+  // reveals would stay while the form posted it as off. So after a reset it
+  // is put back to what the app says.
+  const held = React.useRef(checked)
+  React.useEffect(() => {
+    held.current = checked
+  })
+  React.useEffect(() => {
+    const form = input.current?.form
+    if (!form) return
+    const restore = () => {
+      // The reset happens after this event; wait for it.
+      setTimeout(() => {
+        if (input.current && held.current !== undefined) input.current.checked = held.current
+      }, 0)
+    }
+    form.addEventListener("reset", restore)
+    return () => form.removeEventListener("reset", restore)
+  }, [])
+
   // False on the server and while hydrating, so the markup matches; a browser
   // that draws its own switch is given it before the first paint.
   const own = React.useSyncExternalStore(never, drawsItsOwnSwitch, () => false)
@@ -42,7 +67,21 @@ function Switch({ className, size = "default", onCheckedChange, ...props }: Swit
       {...SWITCH_ATTRIBUTE}
       data-slot="switch"
       data-size={size}
+      ref={(el) => {
+        input.current = el
+        if (typeof ref === "function") ref(el)
+        else if (ref) ref.current = el
+      }}
       onChange={(e) => onCheckedChange?.(e.target.checked)}
+      onKeyDown={(e) => {
+        onKeyDown?.(e)
+        // Enter turns the switch, as it did before it was a tick box. On a
+        // tick box the browser would submit the form instead.
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          e.preventDefault()
+          e.currentTarget.click()
+        }
+      }}
       className={cn(
         "peer shrink-0 cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
         own
