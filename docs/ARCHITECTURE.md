@@ -70,9 +70,9 @@ A cost basis typed by hand is never overwritten by a sync. Positions a sync remo
 
 ### Production changes only on command
 
-- Evidence: `vercel.json`, `scripts/deploy-production.ts`, `AGENTS.md`
+- Evidence: `vercel.json`, `scripts/deploy-production.ts`, `AGENTS.md`, `docs/ORCHESTRATOR.md`
 
-Merging does not deploy. Production moves only when the owner asks and `pnpm deploy:prod` runs, which ships only a commit on main with green CI and confirms production serves it and is healthy.
+Merging does not deploy. Production moves only on the owner's word, given each time or as the standing request in `docs/ORCHESTRATOR.md` (ADR-037), and only when `pnpm deploy:prod` runs, which ships only a commit on main with green CI and confirms production serves it and is healthy.
 
 ### Documents that make claims are checked in CI
 
@@ -113,11 +113,11 @@ flowchart LR
 
 | Who | How they reach RetireWise | What they may do |
 | --- | --- | --- |
-| Owner and operator | Holds the Vercel, Supabase, Plaid and GitHub accounts; approves merges and releases | Everything; usually also the primary member of a household |
+| Owner and operator | Holds the Vercel, Supabase, Plaid and GitHub accounts; approves merges and releases, or delegates both to the orchestrator (ADR-037) | Everything; usually also the primary member of a household |
 | Household primary | Signs in; their id is the key every household row is stored under | All reads and writes; alone may invite, revoke and erase |
 | Household member | A partner who joined by invite; their sign-in maps to the primary's id | All reads and writes except inviting and erasing; cannot leave yet (#35) |
 | Demo visitor | Anonymous, with a demo cookie, only when demo mode is switched on | Reads a seeded household; every write is refused |
-| Claude | Pull requests, and `pnpm deploy:prod` on the owner's word | Publishes the generated pages after a release |
+| Claude | Works as the orchestrator in `docs/ORCHESTRATOR.md`: plans, briefs sub-agents, opens and merges pull requests, and runs `pnpm deploy:prod` under the owner's standing request | Publishes the generated pages after a release |
 | Machines | Vercel Cron, the Plaid and Stripe webhooks, health checks | Authenticated by a secret or a signature, never a session |
 
 | System | Direction | What crosses | Code |
@@ -490,7 +490,7 @@ sequenceDiagram
 
 ### A release
 
-1. The owner says deploy. `pnpm deploy:prod` refuses any commit not on main, or whose CI is not entirely green.
+1. The owner says deploy, or the orchestrator has merged work the owner gave it (ADR-037). `pnpm deploy:prod` refuses any commit not on main, or whose CI is not entirely green.
 2. It reads which commit production actually serves, and stops if it is already live.
 3. It builds that commit through the Vercel API, or follows a build of it already under way, and waits up to 15 minutes.
 4. It waits up to 90 seconds for production to serve the new build, then requires the health check to pass. The health check fails when the database lacks a column the code reads, and the release then says to apply the migration or roll back.
@@ -1037,6 +1037,15 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - Consequences: The bars look less like iOS 26's own glass. iOS reads the status-bar style when the app is added to the Home Screen, so an app added earlier keeps the old one until it is added again; until then the bar's correct height keeps its buttons further from the blur. No browser in CI draws the blur, so `e2e/app-shell.spec.ts` checks the conditions for it and a real iPhone has to confirm the result (#95).
 - Evidence: `src/app/layout.tsx`, `src/app/globals.css`, `src/components/dashboard/header.tsx`, `src/components/app/tab-bar.tsx`, `src/components/theme-provider.tsx`, `e2e/app-shell.spec.ts`
 
+### ADR-037. A standing orchestrator that merges and releases the owner's work
+
+- Status: Accepted
+- Decided: 2026-12-23
+- Context: Each change needed the owner to say "merge" and then "deploy", and each session had to be told again how to plan, build and check the work. The owner asked for a planner that hands work to sub-agents and controls the pull request, merge and release itself, and that persists without being pasted in.
+- Decision: `docs/ORCHESTRATOR.md` holds standing instructions that `AGENTS.md` loads into every session. The session plans the owner's goal or batch, gives each work package to a builder sub-agent on its own branch, has a tester and a reviewer check it without the builder's reasoning, opens the pull request, merges on green CI, and runs `pnpm deploy:prod` without asking. The roles are in `.claude/agents`. The mechanism of ADR-021 is unchanged: merging still does not deploy, and the release still refuses a commit off main or with red CI. What changes is who decides: the owner's word is given once, in that file, until its Status line stops saying Active. The owner chose this over merge-on-green with a question before each release.
+- Consequences: A change can reach production, and its migration the production database, with no person reading it first. A rollback returns the code and not the database, and a restore has never been rehearsed (#17), so the orchestrator stops rather than ship a migration that is not purely additive, a fix that failed twice, or anything waiting on the owner, and rolls back and stops if production is unhealthy after a release. Review before merge is by a sub-agent, not a second person (#16). Anyone who can change `AGENTS.md` or `docs/ORCHESTRATOR.md` on main changes what every session will do, so both are edited only by pull request. Retiring the orchestrator is a pull request and a superseding record.
+- Evidence: `docs/ORCHESTRATOR.md`, `AGENTS.md`, `.claude/agents/rw-builder.md`, `.claude/agents/rw-tester.md`, `.claude/agents/rw-reviewer.md`, `scripts/deploy-production.ts`, `vercel.json`
+
 ## Change log
 
 - 2026-10-03 · Rewritten from the code: principles, system context, frontend, identity and households, server logic, nine key flows, environments, delivery, quality attributes, thirteen risks and twenty-six decision records. The inventory is generated, `pnpm arch:check` keeps the two in step, and the stale data-flow document is replaced by the key flows · Claude
@@ -1055,3 +1064,4 @@ Choices that shaped the system, newest last. A record is never deleted; a later 
 - 2026-12-22 · ADR-035: phase 2 of the redesign (#85), a tab bar and More page on phones, a navigation bar that takes the page's title, and view transitions, from one navigation list · Claude
 - 2026-12-22 · Phones and accessibility: the shared drop-down names its own choice, and a lint rule keeps theme colours valid, each with a browser check (#90, #91) · Claude
 - 2026-12-22 · ADR-036: solid bars and the page below the clock, after iOS 26 blurred the top bar's own buttons (#94, #95); a loading placeholder for every signed-in page; CI checks that every projection control changes the answer (#93) · Claude
+- 2026-12-23 · ADR-037: a standing orchestrator, loaded by `AGENTS.md`, plans the owner's work, briefs builder, tester and reviewer sub-agents, and merges and releases under the owner's standing request; the release flow, the roles table and the deploy principle say so · Claude
