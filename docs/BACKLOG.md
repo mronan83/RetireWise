@@ -636,7 +636,7 @@ The weekday-evening snapshot runs at 22:00 UTC, 6 pm Eastern in summer, before m
 - Priority: P2
 - Effort: L
 - Severity: Low
-- Blocker: #100
+- Blocker: None
 - Source: NFR-UX-04
 
 All fourteen signed-in pages restyled: inset grouped lists, large figures set by hierarchy, empty states that say what to do, charts that respect Reduce Motion. Done one or two pages per pull request, each passing the capability check and the phone layout suites.
@@ -718,16 +718,16 @@ In the net worth forms, the contribution forms and the projection sliders, a lab
 
 Add Contribution on an account's page offers "biweekly" and "semi-monthly" where the same form in Settings says "Per paycheck (biweekly, 26x/yr)". Use one list of names for both. The five choices are in the capability record under the old wording, so each needs a line in `e2e/capabilities/moved.json`.
 
-### 100. Harden the capability check before every screen is restyled
+### 100. Harden the capability check
 
 - Type: Tech Debt
-- Priority: P1
+- Priority: P3
 - Effort: M
 - Severity: Medium
 - Blocker: None
 - Source: NFR-UX-05's stated limits, GAP-59
 
-The check reads only the tab a page opens on, and never types into a page's own fields, so a control behind a second tab, or one that appears only once a field is filled, could be lost without failing. Read every tab of every page and record what is there, and decide which of the other limits NFR-UX-05 lists are worth closing, before phase 4 (#87) changes every page.
+The check reads only the tab a page opens on, and never types into a page's own fields, so a control behind a second tab, or one that appears only once a field is filled, could be lost without failing. Read every tab of every page and record what is there, and decide which of the other limits NFR-UX-05 lists are worth closing.
 
 ## Notes on sequencing
 
@@ -743,7 +743,7 @@ The check reads only the tab a page opens on, and never types into a page's own 
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1, 2 and 3 are done, and so are the two defects found on the way (#90, #91). #100 comes before #87: the check reads only the tab a page opens on, and phase 4 changes every page. Then #87. #96 is yours, on your iPhone, after the release that carries phase 3.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1, 2 and 3 are done, and so are the two defects found on the way (#90, #91). #87 is next. #100 is worth doing, since the check reads only the tab a page opens on, but it does not gate phase 4. #96 is yours, on your iPhone, after the release that carries phase 3.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
@@ -755,7 +755,7 @@ The check reads only the tab a page opens on, and never types into a page's own 
 
 - Type: Gap
 - Closed: 2026-12-23
-- In: PR 22 (the capability record), then the sheets and the controls pull requests
+- In: PR 22 (the capability record), PR 23 (sheets) and the controls pull request
 
 The capability record came first: every dialog's, sheet's and menu's fields and actions, at desktop and phone widths. Then, on phones, dialogs became bottom sheets. And the controls: pull to refresh rubber-bands and springs home at the speed the finger left it; every switch is the browser's own tick box, which Safari draws as the system switch, with a haptic tap on iOS 18; and a choice of two with short names is a segmented control (an owner, how a contribution is made, a statement's kind and owner, a cost basis as a total or per share). Drop-downs whose wording does not fit a segment stay drop-downs: File Format, Risk Tolerance, Salary growth, Tax Filing Status, Tax Treatment and Vesting. Nothing was removed from the record; 22 moves are written down in `e2e/capabilities/moved.json`. How it feels on a real iPhone is #96.
 
