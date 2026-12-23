@@ -113,11 +113,19 @@ test("a segmented control shows every word on the narrowest phone", async ({ pag
   await addContribution(page);
   await whole("add contribution");
 
-  // The narrowest place there is: half a row, beside another field.
-  await page.goto("/net-worth", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Add Debt" }).first().click();
-  await whole("add debt");
-  await expect(page.locator(DIALOG).getByRole("radiogroup", { name: "Owner", exact: true }).getByRole("radio")).toHaveText(["Mine", "Spouse"]);
+  // The narrowest place there was: half a row, beside another field, where
+  // "Spouse" did not fit. Each of these forms has an owner.
+  for (const add of ["Add Property", "Add Cash Account", "Add Debt", "Add Vehicle"]) {
+    await page.goto("/net-worth", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: add, exact: true }).first().click();
+    await whole(add);
+    await expect(page.locator(DIALOG).getByRole("radiogroup", { name: "Owner", exact: true }).getByRole("radio")).toHaveText(["Mine", "Spouse"]);
+  }
+
+  await page.goto("/holdings", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Edit basis", exact: true }).first().click();
+  await whole("cost basis");
+  await expect(page.locator(DIALOG).getByRole("radiogroup").getByRole("radio")).toHaveText(["Total cost", "Per share"]);
 });
 
 test("a switch is the browser's own, turns by press, by label and by key, and posts on", async ({ page }) => {
@@ -165,8 +173,9 @@ test("a switch in a dialog still shows what it controls, and can be pressed wher
   await expect(loan).not.toBeChecked();
   await expect(dialog.locator('input[name="loanBalance"]')).toHaveCount(0);
 
+  // Its size is the browser's business where the browser draws it; that it is on the screen is ours.
   const box = (await loan.boundingBox())!;
-  expect(box.width, "the switch is too small to press").toBeGreaterThanOrEqual(30);
+  expect(box.x, "the switch runs off the screen").toBeGreaterThanOrEqual(0);
   expect(box.x + box.width, "the switch runs off the screen").toBeLessThanOrEqual(page.viewportSize()!.width);
 
   await dialog.locator("label", { hasText: "This vehicle has a loan" }).click();

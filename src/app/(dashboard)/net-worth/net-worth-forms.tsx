@@ -573,7 +573,8 @@ function RealEstateForm({
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
           <Label id={`${fieldId}-owner`}>Owner</Label>
           <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
@@ -674,7 +675,8 @@ function CashForm({ item, onSuccess }: { item?: CashItem; onSuccess: () => void 
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
           <Label id={`${fieldId}-owner`}>Owner</Label>
           <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
@@ -752,7 +754,8 @@ function DebtForm({
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
           <Label id={`${fieldId}-owner`}>Owner</Label>
           <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
@@ -934,7 +937,8 @@ function VehicleForm({
         </div>
         {vinResult && <p className="text-xs text-muted-foreground">{vinResult}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
           <Label id={`${fieldId}-owner`}>Owner</Label>
           <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}

@@ -105,7 +105,7 @@ function SegmentedControl<V extends string>({
             onClick={() => choose(option.value)}
             onKeyDown={(e) => onKeyDown(e, at)}
             className={cn(
-              "m-0.5 min-h-8 min-w-0 rounded-lg px-1 py-1.5 text-center text-sm leading-tight whitespace-normal transition-[background-color,box-shadow,color] outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed motion-reduce:transition-none",
+              "m-0.5 min-h-9 min-w-0 rounded-lg px-1 py-1.5 text-center text-sm leading-tight whitespace-normal transition-[background-color,box-shadow,color] outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed motion-reduce:transition-none",
               on
                 ? "bg-background font-medium text-foreground shadow-sm dark:bg-foreground/20"
                 : "text-muted-foreground hover:text-foreground"
