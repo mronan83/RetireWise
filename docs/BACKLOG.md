@@ -729,6 +729,28 @@ Add Contribution on an account's page offers "biweekly" and "semi-monthly" where
 
 The check reads only the tab a page opens on, and never types into a page's own fields, so a control behind a second tab, or one that appears only once a field is filled, could be lost without failing. Read every tab of every page and record what is there, and decide which of the other limits NFR-UX-05 lists are worth closing.
 
+### 101. A save refused in demo mode gives a generic error
+
+- Type: Defect
+- Priority: P3
+- Effort: S
+- Severity: Low
+- Blocker: None
+- Source: The sheets tester's notes on #86, GAP-60
+
+In the demo, pressing Save in a form shows "An error occurred in the Server Components render" inside the dialog. The write is rightly refused, but a production build hides a thrown error's message, so the visitor is never told the demo is read-only. Return the refusal as a value the form can show, or say so before the form is submitted.
+
+### 102. Add Goal's form is wider than the sheet it opens in
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: The sheets tester's notes on #86, GAP-61
+
+On a phone 390 points wide the Add Goal form measures 447 points, so the sheet opens scrolled sideways and the name field is cut off on the right. Make the form fit, and add Add Goal to the overlays the phone layout suite opens, which would have caught it.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.

@@ -2138,6 +2138,26 @@ Adding a contribution from an account's own page offers the frequencies as "biwe
 
 NFR-UX-05 lists what the record leaves out and where reach is misjudged. Two matter most: the record reads only the tab a page opens on, so a control behind another tab could go and not be missed, and a page's own fields are never typed in, so what appears only once one is filled is not read. Phase 4 (#87) changes every page, which is where those could bite; the owner decided on 23 Dec 2026 that this does not gate it.
 
+### GAP-60. A save refused in demo mode shows a generic error, not that the demo is read-only
+
+- Affects: FR-ID-04, F-04
+- Severity: Low
+- Evidence: `src/lib/auth-helpers.ts`, `src/app/(dashboard)/settings/contributions-section.tsx`
+- Backlog: #101
+- Status: Open
+
+A demo visitor who presses Save in a form is refused, as they should be (NFR-SEC-03), but the form shows "An error occurred in the Server Components render" and nothing about the demo. The refusal is thrown with the words "Demo mode is read-only.", and a production build hides a thrown error's message from the browser, so the form prints the placeholder it is given. The refusal is as old as demo mode; the sheets tester saw it (#86).
+
+### GAP-61. Add Goal's form is wider than a phone's sheet
+
+- Affects: NFR-UX-02, F-30
+- Severity: Medium
+- Evidence: `src/components/dashboard/goals-panel.tsx`
+- Backlog: #102
+- Status: Open
+
+In a sheet 390 points wide the Add Goal form is 447 points wide. It opens scrolled sideways, and its name field is cut off on the right until the sheet is scrolled back. The sheets tester measured it on main (#86); the form's own width is the cause, not the sheet. The capability check reads a field in a sheet that scrolls sideways as out of reach only where it is pushed fully out, so it does not catch this.
+
 ## Open questions
 
 ### Q1. What would show each objective is met?
@@ -2303,3 +2323,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-23 · Phase 3 of the redesign, sheets (#86): NFR-UX-04 gains dialogs as bottom sheets on phones that follow the finger, can be flicked away and caught mid-motion, with the page standing back, verified by `e2e/sheets.spec.ts` and `scripts/test-spring.ts`; NFR-UX-02 says what a sheet is capped at and that it is measured at rest; F-47 covers the sheet. NFR-UX-04 stays Partial · Claude
 - 2026-12-23 · Phase 3 of the redesign, controls (#86): NFR-UX-04 gains rubber-banded pull to refresh, the browser's own switch and segmented controls for choices of two, verified by `e2e/controls.spec.ts`, `e2e/select-names.spec.ts`, `e2e/refresh.spec.ts` and `scripts/test-refresh.ts`; it stays Partial on #87, #88 and the new GAP-55 (#96), which only the owner's iPhone can close. NFR-UX-05: 22 moves recorded, four exceptions no longer needed, the record at 1,026 entries with none removed. FR-ONB-05 says how the pull now moves. New gaps found on the way: GAP-56 (#97), GAP-57 (#98), GAP-58 (#99), GAP-59 (#100) · Claude
 - 2026-12-23 · After review of phase 3's controls: FR-ONB-05 now holds a pull off while any dialog or sheet is open, the dimmed page around it included (`e2e/refresh.spec.ts`); NFR-UX-04 says Enter turns a switch and never submits from it, and that a switch keeps its setting when a save fails (`e2e/controls.spec.ts`). From the owner: hardening the capability check (GAP-59, #100) does not gate phase 4 · Claude
+- 2026-12-23 · Two defects the sheets tester saw on main, neither from the controls work: GAP-60 (#101), a save refused in demo mode shows a generic error, and GAP-61 (#102), Add Goal's form is wider than a phone's sheet. The controls' decision record is ADR-039 now that sheets holds ADR-038 · Claude
