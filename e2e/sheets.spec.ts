@@ -32,8 +32,10 @@ const scaleOf = (page: Page) =>
 type Finger = {
   /** Touch the middle of what `selector` finds. */
   down: (selector: string) => void;
-  /** Move `dy` pixels down the screen (up, if negative) in `steps` moves, `pace` ms apart. */
-  move: (dy: number, steps: number, pace: number) => Promise<void>;
+  /** Move `dy` pixels down the screen (up, if negative) and `dx` across, in `steps` moves, `pace` ms apart. */
+  move: (dy: number, steps: number, pace: number, dx: number) => Promise<void>;
+  /** The same moves and a lift on the heels of the last, in one go: nothing between them can make the finger look as if it stopped. */
+  flick: (dy: number, steps: number, pace: number) => Promise<void>;
   /** Lift, after holding still for `pause` ms: a finger that stops first puts the sheet down where it is. */
   up: (pause: number) => Promise<void>;
 };
@@ -46,14 +48,26 @@ async function installFinger(page: Page) {
         new PointerEvent(type, {
           bubbles: true,
           cancelable: true,
-          pointerId: 7,
+          // No id to capture: a control that captures its pointer, as the
+          // slider does, would be refused one the browser never issued.
+          pointerId: 0,
           pointerType: "touch",
           isPrimary: true,
           button: 0,
+          // Pressed while it is down, as a finger is.
+          buttons: type === "pointerup" ? 0 : 1,
           clientX: held!.x,
           clientY: held!.y,
         })
       );
+    const move = async (dy: number, steps: number, pace: number, dx: number) => {
+      for (let i = 0; i < steps; i++) {
+        await wait(pace);
+        held!.y += dy / steps;
+        held!.x += dx / steps;
+        send("pointermove");
+      }
+    };
     (window as unknown as { finger: unknown }).finger = {
       down(selector: string) {
         const el = document.querySelector(selector)!;
@@ -61,12 +75,11 @@ async function installFinger(page: Page) {
         held = { el, x: r.left + r.width / 2, y: r.top + r.height / 2 };
         send("pointerdown");
       },
-      async move(dy: number, steps: number, pace: number) {
-        for (let i = 0; i < steps; i++) {
-          await wait(pace);
-          held!.y += dy / steps;
-          send("pointermove");
-        }
+      move,
+      async flick(dy: number, steps: number, pace: number) {
+        await move(dy, steps, pace, 0);
+        send("pointerup");
+        held = null;
       },
       async up(pause: number) {
         if (pause) await wait(pause);
@@ -80,8 +93,10 @@ async function installFinger(page: Page) {
 const finger = (page: Page) => ({
   down: (selector: string) =>
     page.evaluate((selector) => (window as unknown as { finger: Finger }).finger.down(selector), selector),
-  move: (dy: number, steps = 8, pace = 16) =>
-    page.evaluate(([dy, steps, pace]) => (window as unknown as { finger: Finger }).finger.move(dy, steps, pace), [dy, steps, pace]),
+  move: (dy: number, steps = 8, pace = 16, dx = 0) =>
+    page.evaluate(([dy, steps, pace, dx]) => (window as unknown as { finger: Finger }).finger.move(dy, steps, pace, dx), [dy, steps, pace, dx]),
+  flick: (dy: number, steps = 3, pace = 16) =>
+    page.evaluate(([dy, steps, pace]) => (window as unknown as { finger: Finger }).finger.flick(dy, steps, pace), [dy, steps, pace]),
   up: (pause = 0) => page.evaluate((pause) => (window as unknown as { finger: Finger }).finger.up(pause), pause),
 });
 
@@ -155,8 +170,7 @@ test("a quick flick dismisses from well short of the threshold", async ({ page }
   const height = (await sheet.boundingBox())!.height;
   const touch = finger(page);
   await touch.down(GRABBER);
-  await touch.move(height * 0.2, 3);
-  await touch.up();
+  await touch.flick(height * 0.2);
   await expect(sheet).toHaveCount(0);
 });
 
@@ -260,6 +274,34 @@ test("a real touch pulls the sheet from the top of its body, and scrolls it othe
   await expect(sheet).toHaveCount(0);
 });
 
+test("a sheet rises without ever stepping back", async ({ page }) => {
+  await page.goto("/accounts", { waitUntil: "networkidle" });
+  for (let round = 0; round < 4; round++) {
+    // Every frame from the press until it rests, how far below rest it is drawn.
+    const rise = await page.evaluate(async (selector) => {
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const seen: number[] = [];
+      [...document.querySelectorAll("button")].find((b) => /add account/i.test(b.textContent ?? ""))!.click();
+      for (let i = 0, still = 0; i < 240 && still < 5; i++) {
+        await frame();
+        const el = document.querySelector(selector);
+        if (!el) continue;
+        const y = el.getBoundingClientRect().bottom - window.innerHeight;
+        still = y === 0 ? still + 1 : 0;
+        seen.push(Math.round(y * 10) / 10);
+      }
+      return seen;
+    }, DIALOG);
+    expect(rise.length, "the sheet was not seen rising").toBeGreaterThan(5);
+    expect(rise[0], "the sheet did not start below the screen").toBeGreaterThan(100);
+    expect(rise[rise.length - 1], "the sheet did not come to rest").toBe(0);
+    const backward = rise.filter((y, i) => i > 0 && y > rise[i - 1] + 0.5);
+    expect(backward, `the sheet stepped back on its way up: ${rise.slice(0, 8).join(", ")}`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(DIALOG)).toHaveCount(0);
+  }
+});
+
 test("a sheet caught while it is still rising stays with the finger", async ({ page }) => {
   await page.goto("/accounts", { waitUntil: "networkidle" });
   // Opened and caught in the page, on the same frame, so nothing can settle in between.
@@ -312,6 +354,77 @@ test("Escape and the close button still close it, and focus goes back", async ({
   await expect(add).toBeFocused();
 });
 
+test("dragging a slider in a sheet moves the slider and leaves the sheet where it is", async ({ page }) => {
+  await page.goto("/projections", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /^Social Security/ }).first().click();
+  const sheet = page.locator(SHEET);
+  await expect(sheet).toBeVisible();
+  await atRest(sheet);
+  const value = () => sheet.locator('input[type="range"]').first().inputValue();
+  const before = await value();
+
+  // Across and well down, as a thumb drags: further down than would dismiss.
+  const touch = finger(page);
+  await touch.down(`${SHEET} [data-slot="slider-thumb"]`);
+  await touch.move(200, 12, 16, -120);
+  expect(await offset(sheet), "the slider's drag moved the sheet").toBe(0);
+  await touch.up();
+  await expect.poll(value, "the slider did not move").not.toBe(before);
+  await expect(sheet).toBeVisible();
+  expect(await offset(sheet)).toBe(0);
+
+  // The track beside the thumb is the slider too.
+  await touch.down(`${SHEET} [data-slot="slider-track"]`);
+  await touch.move(200, 12);
+  expect(await offset(sheet), "a touch on the track moved the sheet").toBe(0);
+  await touch.up(150);
+  await expect(sheet).toBeVisible();
+});
+
+test("a touch that starts in a field does not pull the sheet", async ({ page }) => {
+  await page.goto("/projections", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /^Spending/ }).first().click();
+  const sheet = page.locator(SHEET);
+  await expect(sheet).toBeVisible();
+  await atRest(sheet);
+  // Moving a caret or selecting what was typed is a drag inside the field.
+  const touch = finger(page);
+  await touch.down(`${SHEET} input:not([type="range"]):not([type="hidden"])`);
+  await touch.move(200, 12);
+  expect(await offset(sheet), "a drag in a field moved the sheet").toBe(0);
+  await touch.up(150);
+  await expect(sheet).toBeVisible();
+
+  // And in a box of text, which a sheet may hold.
+  await sheet.evaluate((el) => {
+    const box = document.createElement("textarea");
+    box.value = "one\ntwo\nthree";
+    el.appendChild(box);
+  });
+  await touch.down(`${SHEET} textarea`);
+  await touch.move(200, 12);
+  expect(await offset(sheet), "a drag in a text box moved the sheet").toBe(0);
+  await touch.up(150);
+  await expect(sheet).toBeVisible();
+});
+
+test("the page takes a tap as soon as a sheet is told to close", async ({ page }) => {
+  const sheet = await openAddAccount(page);
+  await page.keyboard.press("Escape");
+  // A real press where the button is drawn now, with no waiting for it to be
+  // ready: the sheet is still on its way down, and the page still scaled.
+  const at = await page.evaluate(() => {
+    const r = [...document.querySelectorAll("button")].find((b) => /add account/i.test(b.textContent ?? ""))!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(at.x, at.y);
+  // It opened again, rather than the press being lost in what was leaving.
+  await expect.poll(async () => ((await sheet.count()) === 1 ? offset(sheet) : -1)).toBe(0);
+  await expect(sheet.getByRole("heading", { name: "Add an Account" })).toBeInViewport();
+  await page.waitForTimeout(700);
+  await expect(sheet, "the press was swallowed and the sheet finished closing").toBeVisible();
+});
+
 test("a projection setting's sheet pulls away the same way", async ({ page }) => {
   await page.goto("/projections", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /^Market scenario/ }).click();
@@ -328,9 +441,9 @@ test("a projection setting's sheet pulls away the same way", async ({ page }) =>
   await touch.up(150);
   await expect.poll(() => offset(sheet)).toBe(0);
 
+  const height = (await sheet.boundingBox())!.height;
   await touch.down(`${SHEET} [data-slot="sheet-title"]`);
-  await touch.move((await sheet.boundingBox())!.height * 0.2, 3);
-  await touch.up();
+  await touch.flick(height * 0.2);
   await expect(sheet).toHaveCount(0);
   await expect.poll(() => scaleOf(page)).toBe(1);
 });

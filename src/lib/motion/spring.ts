@@ -51,6 +51,19 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
   return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
 }
 
+/**
+ * How much time one animation frame moves a spring on, in seconds.
+ *
+ * A frame is stamped with when it began, which can be earlier than the moment
+ * the spring was started inside the frame before. Taken as it comes, that is
+ * a step backward in time, which throws the spring forward and then back. So
+ * a frame never counts for less than a 240th of a second, nor for more than
+ * two ordinary frames after a stall.
+ */
+export function frameSeconds(now: number, last: number): number {
+  return Math.min(0.034, Math.max(1 / 240, (now - last) / 1000));
+}
+
 export type Animation = { stop: () => { x: number; v: number } };
 
 /**
@@ -78,7 +91,7 @@ export function animateSpring(opts: {
   let last = performance.now();
   let frame = 0;
   const tick = (now: number) => {
-    const step = springStep(x, v, opts.to, Math.min(0.034, (now - last) / 1000), config);
+    const step = springStep(x, v, opts.to, frameSeconds(now, last), config);
     last = now;
     x = step.x;
     v = step.v;

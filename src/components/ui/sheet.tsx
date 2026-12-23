@@ -44,8 +44,13 @@ function useSheetActions(given?: React.RefObject<Actions | null>) {
   return given ?? own;
 }
 
-/** Controls a pull never starts from: they are dragged themselves. */
-const NO_PULL = 'input[type="range"], [role="slider"], [data-no-sheet-pull]';
+/**
+ * Where a pull never starts: a slider, which is dragged itself (the finger is
+ * on its thumb or track, not on the input inside), and anything typed in,
+ * where a drag moves the caret or selects.
+ */
+const NO_PULL =
+  '[data-slot="slider"], [role="slider"], input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-no-sheet-pull]';
 const HANDLE = '[data-slot="sheet-grabber"], [data-slot="sheet-header"], [data-slot="dialog-header"]';
 const PRESSABLE = "button, a, input, select, textarea, label";
 const PAGE = '[data-slot="app-page"]';
@@ -110,6 +115,7 @@ function createSheetMotion(
   let hold: Animation | null = null;
   let pull: Pull | null = null;
   let alive = true;
+  let leaving = false;
   const height = () => el.offsetHeight;
 
   const apply = (y: number) => {
@@ -119,6 +125,8 @@ function createSheetMotion(
     const shade = opts.backdrop();
     if (shade) shade.style.opacity = String(progress);
     standBack(opts.key, reducedMotion() ? 0 : progress);
+    // Off the screen is gone: the tail of the spring is not waited for.
+    if (leaving && y >= height() - 1) release();
   };
 
   /** Spring to `to` from wherever it is, at whatever speed it has. */
@@ -150,7 +158,17 @@ function createSheetMotion(
     hold = null;
   };
 
+  // A sheet on its way out, and the dimming with it, let presses through to
+  // the page, which is usable from the moment the sheet is told to go.
+  const yields = (on: boolean) => {
+    leaving = on;
+    el.style.pointerEvents = on ? "none" : "";
+    const shade = opts.backdrop();
+    if (shade) shade.style.pointerEvents = on ? "none" : "";
+  };
+
   const present = () => {
+    yields(false);
     release();
     if (offset === null) apply(height());
     fly(0, SHEET_OPEN);
@@ -161,6 +179,7 @@ function createSheetMotion(
     const h = height();
     // A pull that dismissed it has already taken it off the screen.
     if (offset === null || offset >= h - 1) return;
+    yields(true);
     hold = el.animate([{ outlineOffset: "0px" }, { outlineOffset: "0px" }], { duration: 4000 });
     fly(h, SHEET_DISMISS, undefined, release);
   };
@@ -318,7 +337,11 @@ function createSheetMotion(
       el.style.transform = "";
       el.style.removeProperty("--sheet-keyboard");
       const shade = opts.backdrop();
-      if (shade) shade.style.opacity = "";
+      if (shade) {
+        shade.style.opacity = "";
+        shade.style.pointerEvents = "";
+      }
+      el.style.pointerEvents = "";
       standBack(opts.key, null);
     },
   };

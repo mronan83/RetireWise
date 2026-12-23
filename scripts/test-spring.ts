@@ -6,7 +6,7 @@
  * And a sheet's gesture (ADR-038): when a touch is a pull, where the sheet is
  * drawn for it, how fast the finger left, and which way letting go sends it.
  */
-import { FLICK, SETTLE, project, rubberband, settled, springStep } from "../src/lib/motion/spring";
+import { FLICK, SETTLE, frameSeconds, project, rubberband, settled, springStep } from "../src/lib/motion/spring";
 import {
   DISMISS_FRACTION,
   DRAG_SLOP,
@@ -63,6 +63,15 @@ const after = springStep(x, v, -50, 1 / 240, SETTLE).v;
 check("re-aiming keeps the velocity it had, rather than stopping dead", Math.sign(after) === Math.sign(before) && Math.abs(after) > Math.abs(before) * 0.5, `${before} -> ${after}`);
 const thrown = run(0, 100, SETTLE, 2000);
 check("a spring started with a fling's velocity still settles on target", Math.abs(thrown.x - 100) < 0.5);
+
+// A frame stamped before the spring was started must not run it backward.
+check("an ordinary frame counts for its own length", Math.abs(frameSeconds(1016.7, 1000) - 0.0167) < 1e-6);
+check("a frame stamped earlier than the start still moves forward a little", frameSeconds(990, 1000) > 0 && frameSeconds(990, 1000) < 0.005);
+check("a stall counts for two frames, not for all of it", frameSeconds(5000, 1000) === 0.034);
+let early = springStep(600, 0, 0, frameSeconds(940, 1000), SETTLE);
+const first = early.x;
+early = springStep(early.x, early.v, 0, frameSeconds(956.7, 940), SETTLE);
+check("so a spring whose first frame is stamped early neither lunges nor steps back", first <= 600 && first > 590 && early.x <= first && early.v <= 0, `${first} then ${early.x}`);
 
 check("no velocity projects nowhere", project(0) === 0);
 check("a 1,000 px/s flick projects about 500 px, as Apple's sample code does", Math.abs(project(1000) - 499) < 1, String(project(1000)));
