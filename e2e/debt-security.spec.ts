@@ -66,7 +66,9 @@ test.describe("securing a debt against an asset", () => {
     // so its form can offer them. They must not appear as rows in it — which
     // is what would happen if the lists were still gated on array length.
     const debtSection = page.locator('[data-testid="nw-section"][data-section="debt"]');
-    await expect(debtSection).toBeAttached();
+    // Exactly one: while the page streams in, a second copy waits in a hidden
+    // block for a moment before the browser swaps it in.
+    await expect(debtSection).toHaveCount(1);
 
     const debtText = await debtSection.innerText();
     expect(debtText, "the debts section should list the debts").toContain("Student Loan");
