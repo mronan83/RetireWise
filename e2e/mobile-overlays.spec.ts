@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enterDemoMode, expectOverlayUsable } from "./helpers";
+import { atRest, enterDemoMode, expectOverlayUsable } from "./helpers";
 
 const DIALOG = '[data-slot="dialog-content"]';
 
@@ -55,6 +55,8 @@ test("an oversized dialog caps at the viewport instead of overflowing", async ({
   await page.waitForTimeout(800);
   await page.locator("button:has(svg.lucide-pencil)").first().click();
   await page.locator(DIALOG).waitFor({ state: "visible" });
+  // Measured where it rests: a sheet is still rising when it first shows.
+  await atRest(page.locator(DIALOG));
 
   const forced = await page.locator(DIALOG).evaluate((el) => {
     // Make the content far taller than any real form, then re-measure.

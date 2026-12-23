@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Every route reachable in demo mode, by the path a person would visit. */
 export const PUBLIC_ROUTES = [
@@ -140,6 +140,29 @@ export async function expectFitsViewport(page: Page, label: string) {
 }
 
 /**
+ * Wait until a panel has stopped moving.
+ *
+ * On a phone a dialog is a sheet that rises on a spring run frame by frame
+ * (ADR-038), which the browser does not report as an animation. So the box
+ * itself is watched until it is in the same place for three frames running,
+ * for two seconds at most. Whatever is asserted afterwards is asserted of
+ * where the panel rests.
+ */
+export async function atRest(panel: Locator) {
+  await panel.evaluate(async (el) => {
+    const until = performance.now() + 2_000;
+    let last = "";
+    for (let same = 0; same < 3 && performance.now() < until; ) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const r = el.getBoundingClientRect();
+      const now = [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 2) / 2).join(" ");
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  });
+}
+
+/**
  * Assert an open overlay fits on screen and every control in it can be reached.
  *
  * This is the shape of the bug that prompted the suite: a centred, fixed panel
@@ -166,6 +189,8 @@ export async function expectOverlayUsable(page: Page, selector: string, label: s
     );
   });
   await page.waitForTimeout(150);
+  // And for a sheet, which a spring moves rather than an animation.
+  await atRest(panel);
 
   const box = await panel.evaluate((el) => {
     const r = el.getBoundingClientRect();

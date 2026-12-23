@@ -944,9 +944,11 @@ The devices tested are iPhone SE and iPhone 13 (WebKit) and Pixel 7 (Chromium).
 
 - Priority: Must
 - Status: Verified
-- Enforced by: `src/components/ui/dialog.tsx`, `src/components/ui/sheet.tsx`
+- Enforced by: `src/components/ui/dialog.tsx`, `src/components/ui/sheet.tsx`, `src/app/globals.css`
 - Source: `playwright.config.ts`
 - Verified by: `e2e/mobile-overlays.spec.ts`
+
+On a phone both are sheets on the bottom edge (ADR-038), capped at the visible screen and standing on the keyboard, and they scroll inside when their content is taller. The check measures each where it rests, once it has stopped moving.
 
 ### NFR-UX-03. Desktop browsers, keyboard use and screen readers are supported and checked
 
@@ -961,14 +963,16 @@ The scope is Q8.
 - Priority: Should
 - Status: Partial
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `eslint.config.mjs`
-- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
+- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/motion/sheet.ts`, `src/components/ui/sheet.tsx`, `src/components/ui/dialog.tsx`, `src/components/ui/control-row.tsx`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `eslint.config.mjs`
+- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`, `e2e/sheets.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
 - Backlog: #86, #87, #88
 - Gap: GAP-54
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
 Phase 2 is in (#85). Below desktop width a tab bar along the bottom edge holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is the page's own colour, with a line under it once content is beneath; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
+
+Phase 3, sheets (#86, ADR-038). Below desktop width every dialog, and each projection setting, opens as a sheet on the bottom edge with a grabber, and the page behind stands back. The sheet follows the finger: pulled down past 40% of its height, or flicked, it goes away; pulled less it springs back; pulled up it resists; and it can be caught while it is still moving. A pull starts from the grabber or the header, and from the body only when nothing there has been scrolled, so a long form still scrolls. Escape, the close button and a press outside close it as before, and it holds every field and action the dialog did (NFR-UX-05). With Reduce Motion on it opens and closes in place and the page does not move. A desktop keeps its centred dialog.
 
 Two older defects found on the way are fixed (#90, #91): chart text is readable in both themes, at 4.5:1 or better, and a closed drop-down shows the name of its choice, never the value it stores.
 
@@ -1448,8 +1452,8 @@ Both pages are marked as drafts that no lawyer has reviewed.
 - Group: Platform
 - Status: Verified
 - Requirements: NFR-UX-01, NFR-UX-02, FR-ONB-05
-- Code: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/nav-icons.ts`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `src/app/(dashboard)/loading.tsx`, `src/components/theme-provider.tsx`, `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`
-- Checks: `e2e/app-shell.spec.ts`, `scripts/test-navigation.ts`, `e2e/mobile-overlays.spec.ts`, `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
+- Code: `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/nav-icons.ts`, `src/components/app/page-transition.tsx`, `src/app/(dashboard)/more/page.tsx`, `src/app/(dashboard)/loading.tsx`, `src/components/theme-provider.tsx`, `src/components/dashboard/sidebar-nav.tsx`, `src/components/dashboard/header.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`, `src/components/ui/dialog.tsx`, `src/components/ui/sheet.tsx`, `src/lib/motion/sheet.ts`
+- Checks: `e2e/app-shell.spec.ts`, `scripts/test-navigation.ts`, `e2e/mobile-overlays.spec.ts`, `e2e/sheets.spec.ts`, `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
 
 ### F-52. Push notifications
 
@@ -2244,3 +2248,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-22 · From the owner: projection controls that change nothing, and bars that look wrong on an iPhone. GAP-52 closed (#93): FR-PLAN-04 now requires every control to move a figure on screen, a limit that overrides the others to say so, and a plan that lasts without paying for the spending not to look like a success, verified by `scripts/test-projection-controls.ts` and `e2e/projection-controls.spec.ts`. GAP-53 closed (#94), verified by `e2e/app-shell.spec.ts`, which now pretends to have a notch. GAP-54 opened (#95): the phone's own blur needs a real iPhone to confirm · Claude
 - 2026-12-23 · From the owner: NFR-DEL-01 now allows the owner's command to be a standing request, held in `docs/ORCHESTRATOR.md`, under which the orchestrator merges and releases the owner's work without asking each time (ADR-037). The release itself is unchanged, so the status stays Implemented · Claude
 - 2026-12-23 · NFR-UX-05: the capability record now covers what each page holds back and every dialog, sheet and menu it opens (#86, first step), 938 entries from 385, taken while every dialog was still a centred panel and checked at desktop and phone widths. Every entry counts only where a person can reach it, but for 26 listed in `e2e/capabilities/unseen.json`; a move must be to a place that exists at the width checked; and regenerating the record only adds. What demo mode cannot reach, and where the record does not go, are listed · Claude
+- 2026-12-23 · Phase 3 of the redesign, sheets (#86): NFR-UX-04 gains dialogs as bottom sheets on phones that follow the finger, can be flicked away and caught mid-motion, with the page standing back, verified by `e2e/sheets.spec.ts` and `scripts/test-spring.ts`; NFR-UX-02 says what a sheet is capped at and that it is measured at rest; F-47 covers the sheet. NFR-UX-04 stays Partial · Claude

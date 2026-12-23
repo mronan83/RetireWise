@@ -25,7 +25,10 @@ export default async function DashboardLayout({
             <SidebarNav />
           </div>
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* What stands back while a sheet is open on a phone (ADR-038). A
+            transform re-anchors anything fixed inside it, so the tab bar and
+            the assistant's button stay outside. */}
+        <div data-slot="app-page" className="flex min-w-0 flex-1 flex-col">
           <DashboardHeader isDemo={isDemo} email={user?.email ?? null} />
           {/* Below the bar, which owns the space under the phone's clock. */}
           {isDemo && <DemoBanner />}
