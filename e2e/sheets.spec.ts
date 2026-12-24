@@ -323,7 +323,13 @@ const inPage = (page: Page) => ({
 });
 
 test("with no frames at all a sheet still closes inside two seconds, and the page is as it was", async ({ page }) => {
-  await openAddAccount(page);
+  await page.goto("/accounts", { waitUntil: "networkidle" });
+  // Opened from the keyboard, so every browser agrees on where focus was.
+  const add = page.getByRole("button", { name: /add account/i }).first();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(DIALOG)).toBeVisible();
+  await atRest(page.locator(DIALOG));
   const at = inPage(page);
   await page.evaluate(() => {
     window.requestAnimationFrame = () => 0;
@@ -339,9 +345,17 @@ test("with no frames at all a sheet still closes inside two seconds, and the pag
       dimming: document.querySelectorAll('[data-slot="dialog-overlay"]').length,
       shut: !!column.closest('[inert], [aria-hidden="true"]'),
       locked: getComputedStyle(document.documentElement).overflowY === "hidden" || getComputedStyle(document.body).overflowY === "hidden",
+      focus: /add account/i.test(document.activeElement?.textContent ?? "") && document.activeElement?.tagName === "BUTTON",
     };
   }, PAGE);
-  expect(left, "the page was not put back").toEqual({ transform: "none", clip: "none", dimming: 0, shut: false, locked: false });
+  expect(left, "the page was not put back, or focus did not go back to the button that opened the sheet").toEqual({
+    transform: "none",
+    clip: "none",
+    dimming: 0,
+    shut: false,
+    locked: false,
+    focus: true,
+  });
 
   // And it opens again, on its timer, and can be pulled away the same.
   await at.press();
@@ -359,8 +373,22 @@ test("with a frame only every half second a sheet is at rest on time, not crawli
   await page.goto("/accounts", { waitUntil: "networkidle" });
   const at = inPage(page);
   await page.evaluate(() => {
-    window.requestAnimationFrame = (run) => window.setTimeout(() => run(performance.now()), 500);
-    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+    // Only frames asked for from here on are ours to cancel: an id the
+    // browser issued before could be some timer's number.
+    const ours = new Set<number>();
+    const cancel = window.cancelAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) => {
+      const id = window.setTimeout(() => {
+        ours.delete(id);
+        run(performance.now());
+      }, 500);
+      ours.add(id);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      if (ours.delete(id)) window.clearTimeout(id);
+      else cancel(id);
+    };
   });
   await at.press();
   await expect.poll(at.below, { timeout: 1_500, intervals: [50], message: "the sheet was still on its way" }).toBe(0);

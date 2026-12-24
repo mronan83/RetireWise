@@ -683,7 +683,7 @@ Close and reopen the installed app and look at the title and buttons beside the 
 - Blocker: Your iPhone, after the next release
 - Source: Redesign phase 3 (#86), GAP-55
 
-Three things no browser in CI can show. Turn a switch in Settings or in a form: on iOS 18 it should look like the system switch and give a small tap. Open a form such as Add Contribution: it should come up as a sheet that follows your finger, can be flicked away and caught again, and keeps the field you are typing in above the keyboard. Pull down on the dashboard: the arrow should resist more the further you pull and spring back when you let go. Say what feels wrong, if anything does.
+Three things no browser in CI can show. Turn a switch in Settings or in a form: on iOS 18 it should look like the system switch and give a small tap. Open a form such as Add Contribution: it should come up as a sheet that follows your finger, can be flicked away and caught again, and keeps the field you are typing in above the keyboard. Pull down on the dashboard: the arrow should resist more the further you pull and spring back when you let go. Say what feels wrong, if anything does. One more thing to look at, from the reviewer on 24 Dec: the spring now reads the clock, not each frame's own time, and skips ahead when a frame is dropped, so open the largest forms (Edit Contribution, Add Vehicle) and say whether the rise is smooth or jumps.
 
 ### 97. A goal or a contribution is deleted at one tap
 
@@ -762,6 +762,50 @@ On a phone 390 points wide the Add Goal form measures 447 points, so the sheet o
 
 On CI's WebKit a tap on an account sometimes does not open it within 20 s; cause unknown; watch for it on a real iPhone. It happened twice in one run of `e2e/mobile-layout.spec.ts` and not when run again, with no sheet open. If it shows on a phone, start with the view transition between pages, which needs the browser to draw.
 
+### 104. Escape does not close a projection setting's sheet on every other opening
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: The independent tester, 24 Dec, GAP-63
+
+On /projections, in the Market scenario sheet, focus lands on a tooltip's trigger inside the sheet on alternate openings and the first Escape is taken by it, so the sheet stays open: 4 of 8 openings, on main too. Keyboard only; a phone has no Escape key. It is the likely cause of `e2e/projection-controls.spec.ts` failing now and then in CI with the sheet still mounted ten seconds after Escape, more likely than stalled frames. Put first focus somewhere that does not take Escape, and have that test open each sheet twice.
+
+### 105. The pull-to-refresh arrow jumps after a long pull
+
+- Type: Defect
+- Priority: P3
+- Effort: S
+- Severity: Low
+- Blocker: None
+- Source: The independent tester, 24 Dec, GAP-64
+
+Let go after a long pull and the arrow snaps from about 70 px to the 24 px place it holds while refreshing, then steps about 13 px when the refresh ends. Carry it from where the finger left it to each place on the spring.
+
+### 106. CI's browser tests take 14 of the job's 20 minutes
+
+- Type: Tech Debt
+- Priority: P2
+- Effort: M
+- Severity: Medium
+- Blocker: None
+- Source: The reviewer, 24 Dec, from the CI run on the sheets' close
+
+The end-to-end step took 14.0 minutes on that branch against the job's 20-minute limit; before phase 3 it took 6.4. Phase 4 (#87) will add tests to it. Split the step across jobs or make it quicker before it reaches the limit, where a slow run would fail for no fault in the code.
+
+### 107. A desktop's dialog does not close while the browser is not drawing
+
+- Type: Defect
+- Priority: P3
+- Effort: S
+- Severity: Low
+- Blocker: None
+- Source: The reviewer, 24 Dec, GAP-65
+
+The library unmounts a closed dialog only after an animation frame. A phone's sheet has a timer behind that; a desktop's centred dialog does not, so with frames stopped it stays in the page. Give it the same timer.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.
@@ -776,7 +820,7 @@ On CI's WebKit a tap on an account sometimes does not open it within 20 s; cause
 - #54 before #35: the leave action cannot delete "what the member added" until that is recorded.
 - #58 is the next privacy fix: small, and it makes the erasure promise true again. #59, #61 and #62 are small and independent.
 - #60 before the next schema change, or that change's migration will fail.
-- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1, 2 and 3 are done, and so are the two defects found on the way (#90, #91). #87 is next. #100 is worth doing, since the check reads only the tab a page opens on, but it does not gate phase 4. #96 is yours, on your iPhone, after the release that carries phase 3.
+- #84 to #88 are the Apple-style redesign, in order. Each phase ships only if `e2e/capability-parity.spec.ts` passes: nothing that existed before the redesign may go missing (NFR-UX-05). Phases 1, 2 and 3 are done, and so are the two defects found on the way (#90, #91). #87 is next. #100 is worth doing, since the check reads only the tab a page opens on, but it does not gate phase 4. #96 is yours, on your iPhone, after the release that carries phase 3. Do #106 before #87's pull requests pile on: CI's browser tests already take 14 of the job's 20 minutes.
 - #77 and #78 are done (6 Oct): each price is dated by the market, and each move is shown on its own day. #80 finishes the job for the evening snapshot.
 - #72 and #73 are both the Analytics page and the withdrawal comparison; do them together, after #61, so every figure uses one tax table and one dollar basis. #71 and #75 change the figures on account cards and the allocation, and #74 collects the small fixes.
 - Q3, Q4, Q5, Q6 and Q9 were answered on 2 Oct, so no traceability item waits on a decision from you; #53 waits on your go-ahead.
