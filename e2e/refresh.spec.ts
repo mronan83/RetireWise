@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { enterDemoMode } from "./helpers";
 
 /**
@@ -11,6 +11,14 @@ const dataRequest = (page: Page) =>
   page.waitForRequest((r) => r.headers()["rsc"] === "1" && new URL(r.url()).pathname === "/dashboard", {
     timeout: 15_000,
   });
+
+/**
+ * A refresh is a request for this page's own data. A link being prefetched
+ * also asks for a server payload, for another page and marked as a prefetch,
+ * and on a busy machine one can arrive late; that is not a refresh.
+ */
+const isRefresh = (r: Request) =>
+  r.headers()["rsc"] === "1" && !r.headers()["next-router-prefetch"] && new URL(r.url()).pathname === "/dashboard";
 
 test.beforeEach(async ({ page }) => {
   await enterDemoMode(page);
@@ -63,9 +71,46 @@ test("a short pull does not refresh", async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   let refreshed = false;
   page.on("request", (r) => {
-    if (r.headers()["rsc"] === "1") refreshed = true;
+    if (isRefresh(r)) refreshed = true;
   });
   await pull(page, 120, 160);
   await page.waitForTimeout(1_000);
   expect(refreshed, "a 40px pull should not refresh").toBe(false);
+});
+
+test("a pull on the dimmed page around an open dialog does not refresh", async ({ page }) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Add Goal", exact: true }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  let refreshed = false;
+  page.on("request", (r) => {
+    if (isRefresh(r)) refreshed = true;
+  });
+  // The finger is on the page, outside the dialog, which is where the backdrop is.
+  await pull(page, 120, 420);
+  await expect(page.getByTestId("pull-indicator")).toHaveAttribute("aria-hidden", "true");
+  await page.waitForTimeout(1_000);
+  expect(refreshed, "a pull with a dialog open should not refresh").toBe(false);
+  await expect(dialog).toBeVisible();
+});
+
+test("once a dialog is told to close, the page can be pulled again", async ({ page }) => {
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Add Goal", exact: true }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3_000 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  // On a phone it is a sheet, which lets presses through while it slides away; then it is gone.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[role="dialog"]')].every((el) => getComputedStyle(el).pointerEvents === "none")
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const request = dataRequest(page);
+  await pull(page, 120, 420);
+  await request;
 });

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { pullState } from "@/lib/utils/pull-to-refresh";
+import { pullProgress, pullState, releaseVelocity, type PullSample } from "@/lib/utils/pull-to-refresh";
 import { animateSpring, type Animation } from "@/lib/motion/spring";
 
 /**
@@ -45,57 +45,89 @@ export function RefreshButton() {
   );
 }
 
+/** Whether a dialog or sheet is open: in the page, drawn, and taking presses. */
+function overlayOpen() {
+  for (const el of document.querySelectorAll('[role="dialog"], [data-slot="sheet-content"]')) {
+    const style = getComputedStyle(el);
+    if (el.getClientRects().length > 0 && style.visibility !== "hidden" && style.pointerEvents !== "none") return true;
+  }
+  return false;
+}
+
 /**
  * Pull down from the top of the page and let go to refresh.
  *
- * Touch only. A pull starts only with the page scrolled to the top and
- * never inside a dialog, sheet or anything marked `data-no-pull`, so it
+ * Touch only. A pull starts only with the page scrolled to the top, never
+ * inside anything marked `data-no-pull` and never while a dialog or sheet
+ * is open, on it or on the dimmed page around it, so it
  * cannot fire while someone is scrolling a list or filling in a form.
  */
 export function PullToRefresh({ children }: { children: React.ReactNode }) {
   const { refresh, pending } = useAppRefresh();
-  const [distance, setDistance] = useState(0);
+  // Where the indicator sits, and whether the finger has gone far enough.
+  const [offset, setOffset] = useState(0);
+  const [ready, setReady] = useState(false);
   const startY = useRef<number | null>(null);
   const travelled = useRef(0);
+  const samples = useRef<PullSample[]>([]);
   const release = useRef<Animation | null>(null);
 
   useEffect(() => {
+    const drop = () => {
+      startY.current = null;
+      travelled.current = 0;
+      samples.current = [];
+    };
     const onStart = (e: TouchEvent) => {
       const target = e.target as Element | null;
       if (window.scrollY > 0 || e.touches.length !== 1) return;
       if (target?.closest?.('[role="dialog"], [data-slot="sheet-content"], [data-no-pull]')) return;
+      // Nor while a dialog or sheet is open at all: the dimmed page around
+      // it is not inside it, and a drag there is not a pull either.
+      if (overlayOpen()) return;
       release.current?.stop();
+      drop();
       startY.current = e.touches[0].clientY;
-      travelled.current = 0;
     };
     const onMove = (e: TouchEvent) => {
       if (startY.current === null) return;
       const d = e.touches[0].clientY - startY.current;
       if (d < -8 || window.scrollY > 0) {
         // Scrolling up, or the page moved: this is not a pull.
-        startY.current = null;
-        travelled.current = 0;
-        setDistance(0);
+        drop();
+        setOffset(0);
+        setReady(false);
         return;
       }
       // A finger wobbles a few pixels before it commits to a direction.
       if (d <= 0) return;
       travelled.current = d;
-      setDistance(d);
+      const now = pullState(d);
+      // The last few places it was, to know how fast it is going at release.
+      samples.current = [...samples.current.slice(-7), { t: e.timeStamp, offset: now.offset }];
+      setOffset(now.offset);
+      setReady(now.ready);
       // Hold the page still while pulling, instead of the browser's bounce.
       if (e.cancelable) e.preventDefault();
     };
-    const onEnd = () => {
+    const onEnd = (e: TouchEvent) => {
       if (startY.current === null) return;
-      const from = travelled.current;
-      const ready = pullState(from).ready;
-      startY.current = null;
-      travelled.current = 0;
-      // Let go: the indicator springs home from where the finger left it,
-      // rather than vanishing (ADR-033).
+      const from = pullState(travelled.current);
+      const velocity = releaseVelocity(samples.current, e.timeStamp);
+      drop();
+      setReady(false);
+      // Let go: the indicator springs home from where the finger left it and
+      // at the speed it was moving, so the return continues the finger's
+      // motion rather than starting again from rest (ADR-033). It may pass
+      // its rest on the way; it is never drawn above it.
       release.current?.stop();
-      release.current = animateSpring({ from, to: 0, onUpdate: setDistance });
-      if (ready) refresh();
+      release.current = animateSpring({
+        from: from.offset,
+        to: 0,
+        velocity,
+        onUpdate: (x) => setOffset(Math.max(0, x)),
+      });
+      if (from.ready) refresh();
     };
     window.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: false });
@@ -109,8 +141,8 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
-  const { offset, progress, ready } = pullState(distance);
-  const visible = distance > 0 || pending;
+  const progress = pullProgress(offset);
+  const visible = offset > 0 || pending;
 
   return (
     <>

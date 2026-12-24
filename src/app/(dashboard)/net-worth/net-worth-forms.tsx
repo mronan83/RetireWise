@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useActionState } from "react";
+import { useId, useState, useActionState } from "react";
 import { useState as useLocalState } from "react";
 import { Home, PiggyBank, CreditCard, Car, ExternalLink, Search, Pencil, Trash2, TrendingUp, Link2 } from "lucide-react";
 import { ItemHistoryChart, type HistoryPoint } from "./item-history-chart";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -20,6 +21,8 @@ import {
 import { ACCOUNT_OWNER_LABELS } from "@/lib/constants";
 import { DEBT_TYPE_LABELS, CASH_TYPE_LABELS, VEHICLE_TYPE_LABELS, VEHICLE_CONDITION_LABELS, getValuationUrl } from "@/lib/constants-net-worth";
 import { formatCurrency } from "@/lib/utils/format";
+
+const OWNER_OPTIONS = Object.entries(ACCOUNT_OWNER_LABELS).map(([value, label]) => ({ value, label }));
 import { cn } from "@/lib/utils";
 import {
   createRealEstate, updateRealEstate, deleteRealEstate,
@@ -545,6 +548,7 @@ function RealEstateForm({
   const [address, setAddress] = useLocalState(item?.address || "");
   const [isPrimary, setIsPrimary] = useLocalState(item?.isPrimaryResidence ?? true);
 
+  const fieldId = useId();
   const [error, formAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       try {
@@ -569,17 +573,12 @@ function RealEstateForm({
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
-          <Label>Owner</Label>
-          <Select name="owner" defaultValue={item?.owner || "self"}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(ACCOUNT_OWNER_LABELS).map(([v, l]) => (
-                <SelectItem key={v} value={v}>{l}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label id={`${fieldId}-owner`}>Owner</Label>
+          <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
+            options={OWNER_OPTIONS} defaultValue={item?.owner || "self"} />
         </div>
         <div className="space-y-1">
           <Label>Property Name</Label>
@@ -655,6 +654,7 @@ function RealEstateForm({
 
 // --- Cash Form ---
 function CashForm({ item, onSuccess }: { item?: CashItem; onSuccess: () => void }) {
+  const fieldId = useId();
   const [error, formAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       try {
@@ -675,17 +675,12 @@ function CashForm({ item, onSuccess }: { item?: CashItem; onSuccess: () => void 
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
-          <Label>Owner</Label>
-          <Select name="owner" defaultValue={item?.owner || "self"}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(ACCOUNT_OWNER_LABELS).map(([v, l]) => (
-                <SelectItem key={v} value={v}>{l}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label id={`${fieldId}-owner`}>Owner</Label>
+          <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
+            options={OWNER_OPTIONS} defaultValue={item?.owner || "self"} />
         </div>
         <div className="space-y-1">
           <Label>Account Type</Label>
@@ -738,6 +733,7 @@ function DebtForm({
   properties: RealEstateItem[];
   vehicles: VehicleItem[];
 }) {
+  const fieldId = useId();
   const [error, formAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       try {
@@ -758,17 +754,12 @@ function DebtForm({
   return (
     <form action={formAction} className="space-y-4">
       {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
-          <Label>Owner</Label>
-          <Select name="owner" defaultValue={item?.owner || "self"}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(ACCOUNT_OWNER_LABELS).map(([v, l]) => (
-                <SelectItem key={v} value={v}>{l}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label id={`${fieldId}-owner`}>Owner</Label>
+          <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
+            options={OWNER_OPTIONS} defaultValue={item?.owner || "self"} />
         </div>
         <div className="space-y-1">
           <Label>Debt Type</Label>
@@ -872,6 +863,7 @@ function VehicleForm({
   const [vehicleType, setVehicleType] = useLocalState(item?.vehicleType || "car");
   const [hasLoan, setHasLoan] = useLocalState(item?.hasLoan ?? false);
 
+  const fieldId = useId();
   const [error, formAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       try {
@@ -945,17 +937,12 @@ function VehicleForm({
         </div>
         {vinResult && <p className="text-xs text-muted-foreground">{vinResult}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      {/* Side by side, except on the narrowest phones, where "Spouse" would not fit half a row. */}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="space-y-1">
-          <Label>Owner</Label>
-          <Select name="owner" defaultValue={item?.owner || "self"}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(ACCOUNT_OWNER_LABELS).map(([val, label]) => (
-                <SelectItem key={val} value={val}>{label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label id={`${fieldId}-owner`}>Owner</Label>
+          <SegmentedControl name="owner" aria-labelledby={`${fieldId}-owner`}
+            options={OWNER_OPTIONS} defaultValue={item?.owner || "self"} />
         </div>
         <div className="space-y-1">
           <Label>Type</Label>
@@ -1026,9 +1013,9 @@ function VehicleForm({
           defaultValue={item ? Number(item.estimatedValue) : undefined} required />
       </div>
       <div className="flex items-center gap-3 rounded-lg border p-3">
-        <Switch checked={hasLoan} onCheckedChange={setHasLoan} />
+        <Switch id={`${fieldId}-has-loan`} checked={hasLoan} onCheckedChange={setHasLoan} />
         <div>
-          <Label className="text-sm font-medium">This vehicle has a loan</Label>
+          <Label htmlFor={`${fieldId}-has-loan`} className="text-sm font-medium">This vehicle has a loan</Label>
           <p className="text-xs text-muted-foreground">Track the loan balance and payments</p>
         </div>
       </div>

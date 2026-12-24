@@ -639,7 +639,7 @@ The thresholds are drift above 5%, a daily move above 2% and a holding above 25%
 - Features: F-47
 - Verified by: `e2e/refresh.spec.ts`, `scripts/test-refresh.ts`
 
-Installed on a home screen, the app runs without browser chrome, so it had no reload button and no native pull-to-refresh. The header has a refresh button on every signed-in page, and pulling down from the top of a page and letting go does the same. Both read the page's data again from the server and reload the alert bell. They do not fetch new market prices; Refresh Prices on the dashboard does that. A short pull, a pull that starts below the top of the page, and a pull inside a dialog or sheet do nothing.
+Installed on a home screen, the app runs without browser chrome, so it had no reload button and no native pull-to-refresh. The header has a refresh button on every signed-in page, and pulling down from the top of a page and letting go does the same. Both read the page's data again from the server and reload the alert bell. They do not fetch new market prices; Refresh Prices on the dashboard does that. A short pull, a pull that starts below the top of the page, and a pull while a dialog or sheet is open, on it or on the dimmed page around it, do nothing. The indicator rubber-bands under the finger and springs home on release (NFR-UX-04); how far the finger must travel before letting go refreshes is unchanged.
 
 ### FR-ONB-06. The household is told by push notification about important things that happen
 
@@ -963,10 +963,10 @@ The scope is Q8.
 - Priority: Should
 - Status: Partial
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
-- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/motion/sheet.ts`, `src/components/ui/sheet.tsx`, `src/components/ui/dialog.tsx`, `src/components/ui/control-row.tsx`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `eslint.config.mjs`
-- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `e2e/app-shell.spec.ts`, `e2e/sheets.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`
-- Backlog: #86, #87, #88
-- Gap: GAP-54
+- Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/motion/sheet.ts`, `src/components/ui/sheet.tsx`, `src/components/ui/dialog.tsx`, `src/components/ui/control-row.tsx`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `src/components/ui/switch.tsx`, `src/components/ui/segmented-control.tsx`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`, `eslint.config.mjs`
+- Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `scripts/test-refresh.ts`, `e2e/app-shell.spec.ts`, `e2e/sheets.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`, `e2e/controls.spec.ts`, `e2e/refresh.spec.ts`
+- Backlog: #87, #88, #96
+- Gap: GAP-54, GAP-55
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
@@ -975,6 +975,8 @@ Phase 2 is in (#85). Below desktop width a tab bar along the bottom edge holds D
 Phase 3, sheets (#86, ADR-038). Below desktop width every dialog, and each projection setting, opens as a sheet on the bottom edge with a grabber, and the page behind stands back. The sheet follows the finger: pulled down past 40% of its height, or flicked, it goes away; pulled less it springs back; pulled up it resists; and it can be caught while it is still moving. A pull starts from the grabber or the header, and from the body only downward when nothing there has been scrolled, so a long form still scrolls from its body; the header is always a handle, so a swipe up that begins on the title resists and does not scroll. A slider or a field in a sheet is dragged without moving the sheet, and the page takes a tap as soon as a sheet is told to close. Escape, the close button and a press outside close it as before, and it holds every field and action the dialog did (NFR-UX-05). With Reduce Motion on it opens and closes in place and the page does not move. A desktop keeps its centred dialog.
 
 Two older defects found on the way are fixed (#90, #91): chart text is readable in both themes, at 4.5:1 or better, and a closed drop-down shows the name of its choice, never the value it stores.
+
+Phase 3, controls, is in (#86). Pull to refresh rubber-bands: the indicator follows the finger at a little over half speed and less the further it goes, never stopping dead, and on release it springs home at the speed it was moving. A switch is the browser's own tick box marked as a switch, which Safari 17.4 and later draws as the system switch, with a haptic tap on iOS 18; other browsers draw the same input from the app's styles (ADR-039). Space and Enter turn it, Enter never submits the form from it, and it keeps its setting when a save fails and the form resets. A choice of two with short names is a segmented control with both in view: whose an account, property, cash account, debt or vehicle is (Mine, Spouse); how a contribution is made (a percentage of salary or a fixed amount), in all three contribution forms; whether an imported statement is a debt or a cash account, and whose; and whether a cost basis is entered as a total or per share. Each posts what the drop-down posted, moves with the arrow keys, and shows every word at 320 points wide. Six drop-downs stay as they are, because their wording does not fit a segment and shortening it would reduce what the app says (NFR-UX-05): File Format, Risk Tolerance, the two Salary growth methods, Tax Filing Status, Tax Treatment and Vesting. The withdrawal methods stay cards, since each carries an explanation. Six icon buttons that had no accessible name have one: a goal's edit and delete, a contribution's retire, edit and delete, and an account's menu. How the sheets, the switch's haptic tap and the keyboard feel on a real iPhone is GAP-55.
 
 The whole of it: Apple's system font, sized by the phone's own text-size setting; solid bars, because the phone blurs a translucent one's own buttons (ADR-036); a tab bar on phones; sheets that follow the finger, can be flicked and grabbed mid-motion; spring motion; Safari's native switches, which carry haptics; an icon badge and, if Supabase supports it, Face ID sign-in. Reduce Motion, Reduce Transparency and Increase Contrast are honoured. A desktop keeps its sidebar.
 
@@ -986,11 +988,11 @@ The whole of it: Apple's system font, sized by the phone's own text-size setting
 - Enforced by: `e2e/capabilities/baseline.json`, `e2e/capabilities/moved.json`, `e2e/capabilities/unseen.json`
 - Verified by: `e2e/capability-parity.spec.ts`
 
-Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist at the width being checked: a control on a desktop page cannot be recorded as moved into a sheet only a phone has. So far two have: the menu button on each page became the tab bar and More (#85), and the quick import's account picker, recorded by the ID it used to show, now has a name (#91).
+Before the redesign began, every signed-in page's capabilities were recorded: 385 across 14 pages, each link by where it goes, each button, tab and switch by its name, each form field by its label. CI fails when any is missing. A capability may move or be renamed only by recording where it went in `e2e/capabilities/moved.json`, which a reviewer sees, and the new place must exist at the width being checked: a control on a desktop page cannot be recorded as moved into a sheet only a phone has. So far four kinds have, in 37 lines: the menu button on each page became the tab bar and More (#85); the quick import's account picker, recorded by the ID it used to show, now has a name (#91); fifteen drop-downs of two choices became segmented controls and the cost basis dialog's two buttons became the two segments of one, each recorded against the radio group or radio that replaced it in the same dialog, with every choice still recorded under the same name (#86); and the projection page's unlabelled tick box, the hidden half of a switch, is now the named switch itself (#86).
 
 The record also covers what a page holds back and what it opens, taken before any dialog became a sheet (#86). Each page is worked through: its closed disclosures are opened, every switch is turned off and on, and every drop-down is taken through each of its choices, so the controls that appear only for one answer are recorded, with the choices themselves. Each of the 22 dialogs, the two menus (Export, and an account's Edit and Delete), the four sheets a phone uses for the projection settings, and the panel the import page shows once it has read a statement is opened and worked the same way, under its own name, with its empty fields filled in and the buttons that swap one set of fields for another pressed. A drop-down that becomes a segmented control is read as the same choices under the same name. The dialogs, menus and the statement panel are checked at two widths: at desktop width, where they were recorded, and at a phone's (390 points wide), where a dialog that becomes a sheet must still hold every field and action. The four sheets exist only at the phone's width and are recorded there.
 
-Every entry counts only where a person can reach it, on pages and in dialogs alike, whenever it was recorded. A control that is still in the page but hidden, collapsed, inert, faded out with presses passing through it, cut off by something that does not scroll, moved off the screen (downwards, or sideways out of a sheet, a dialog, a menu or the page) or covered is missing, so a sheet that hides a field at a phone's width fails, and so does a page that keeps a button in its markup and hides it. Something scrolled down out of view inside a sheet that scrolls still counts, and so does something along a wide table or a row that scrolls sideways. A dialog or sheet is read once it has stopped moving, however it is moved, for up to two seconds. Fields and switches that share a name are counted, so one of a pair cannot go unnoticed. The exceptions are 26 page entries listed one by one in `e2e/capabilities/unseen.json`, each with its reason: they are in the page at desktop width but were never reachable there (the hidden inputs behind a switch or a drop-down, the tab bar's More link, the help page's section picker). They must still be in the page, and recording never adds to the list. Regenerating the record only adds; an entry leaves the file by hand, in a diff a reviewer reads. On 23 Dec 2026 it held 938 entries: 479 across 15 pages, More being the fifteenth, and 459 across the 29 dialogs, menus, sheets and the statement panel.
+Every entry counts only where a person can reach it, on pages and in dialogs alike, whenever it was recorded. A control that is still in the page but hidden, collapsed, inert, faded out with presses passing through it, cut off by something that does not scroll, moved off the screen (downwards, or sideways out of a sheet, a dialog, a menu or the page) or covered is missing, so a sheet that hides a field at a phone's width fails, and so does a page that keeps a button in its markup and hides it. Something scrolled down out of view inside a sheet that scrolls still counts, and so does something along a wide table or a row that scrolls sideways. A dialog or sheet is read once it has stopped moving, however it is moved, for up to two seconds. Fields and switches that share a name are counted, so one of a pair cannot go unnoticed. The exceptions are 22 page entries listed one by one in `e2e/capabilities/unseen.json`, each with its reason: they are in the page at desktop width but were never reachable there (the hidden inputs behind a drop-down, the tab bar's More link, the help page's section picker). They must still be in the page, and recording never adds to the list. There were 26; the four that excused the hidden tick box behind a switch went when the switch became that tick box, which is read where it is (#86). Regenerating the record only adds; an entry leaves the file by hand, in a diff a reviewer reads. On 23 Dec 2026 it held 938 entries: 479 across 15 pages, More being the fifteenth, and 459 across the 29 dialogs, menus, sheets and the statement panel. After the controls of phase 3 it holds 1,026, none removed: 490 across the pages and 536 across the dialogs, menus, sheets and the statement panel. The 88 added are the segmented controls' groups and segments, each switch's tick box, and the names six icon buttons and three switches did not have.
 
 Some things are not in the record. Demo mode, which the check runs in, cannot reach five: the assistant's chat panel, the notification bell and the account menu, which demo mode leaves out; the notification switches in Settings, which appear only in a browser that has granted permission and subscribed; Plaid Link, which is Plaid's own window; Clear in the cost basis dialog, offered only for a basis typed by hand, which the seeded household does not have and demo mode will not save; and Disconnect from institution in an account's menu, offered only for an account linked through Plaid, which the seeded household does not have. And the record does not go six places: into the browser's own confirmation before a net worth row is deleted, which is not part of the page; behind any tab but the one a page opens on, or into a help tip; past a button that acts, since nothing is saved, imported, decoded, deleted or sent; into a page's own fields, which are not typed in as a dialog's are; to a phone's width for the pages themselves, which the layout checks cover (NFR-UX-01); or through every combination of choices, since each drop-down is taken through its choices with the others left where they were. And reach has limits, the same ones the check itself states. These still count: a control faded to nothing that still takes presses; one covered anywhere but at its middle, or covered by a pseudo-element of what holds it; one under 8 points across, which is not tested for cover; one pushed out sideways inside a box that scrolls sideways and not down, which is taken for a wide table; and an empty dialog field pushed out sideways, because the check types into empty fields and typing scrolls the dialog to it. Two err the other way, towards reporting a loss: a control in a box that scrolls both down and sideways (a tall, wide table) is read as out of reach, and a sideways row a pixel taller than its box can be misread the same way. Two more things are true of the record: a choice whose name holds a figure the code owns is recorded with that figure, and a drop-down whose list depends on another's is read again only when it shows a choice not seen in it before.
 
@@ -2086,6 +2088,76 @@ Reported by the owner. The top bar counted the space under the clock as part of 
 
 Since iOS 26 the phone blurs the top edge of an installed web app, over the app's own bar, unless a solid full-width bar is there and the app does not ask to sit under the clock. Both are now so, and a check holds them, but no browser in CI draws that blur. Only a real iPhone can confirm it.
 
+### GAP-55. How phase 3 feels on a real iPhone is not confirmed
+
+- Affects: NFR-UX-04
+- Severity: Medium
+- Evidence: `src/components/ui/switch.tsx`, `src/components/ui/segmented-control.tsx`, `src/components/app/app-refresh.tsx`
+- Backlog: #96
+- Status: Open
+
+CI drives the new controls in WebKit and Chromium, which proves what they do and not how they feel. No browser in CI gives a haptic tap, shows the iOS keyboard over a sheet, or has a finger. Whether Safari draws the system switch and taps on iOS 18, whether a sheet follows and flicks as it should and keeps its fields above the keyboard, and whether the pull to refresh feels right can only be seen on the owner's iPhone.
+
+### GAP-56. A goal or a contribution is deleted at one tap, with no confirmation
+
+- Affects: FR-GOAL-01, FR-ACC-08, F-30, F-32
+- Severity: Medium
+- Evidence: `src/components/dashboard/goals-panel.tsx`, `src/app/(dashboard)/settings/contributions-section.tsx`, `src/app/(dashboard)/accounts/[accountId]/linked-contributions.tsx`
+- Backlog: #97
+- Status: Open
+
+The trash button beside a goal, and beside a contribution in Settings and on an account's page, deletes at once. A net worth row asks first, and so does an account. The buttons are small and sit beside the edit button, so a slip of the thumb removes a goal or a contribution with nothing to undo it. Found while naming the buttons (#86).
+
+### GAP-57. Many form fields have a label beside them that is not tied to them
+
+- Affects: NFR-UX-03
+- Severity: Medium
+- Evidence: `src/app/(dashboard)/net-worth/net-worth-forms.tsx`, `src/app/(dashboard)/settings/contributions-section.tsx`, `src/app/(dashboard)/accounts/[accountId]/linked-contributions.tsx`, `src/app/(dashboard)/projections/interactive-controls.tsx`
+- Backlog: #98
+- Status: Open
+
+In the net worth forms, the contribution forms and the projection sliders, most fields have a label written above them with nothing joining the two, so the field has no accessible name: a screen reader announces "edit text", and tapping the label does not focus the field. The capability record names such a field by the label beside it, which is why it never noticed. Found while converting controls in these forms (#86).
+
+### GAP-58. An account's contribution form shows stored values for Frequency
+
+- Affects: FR-ACC-08, F-32
+- Severity: Low
+- Evidence: `src/app/(dashboard)/accounts/[accountId]/linked-contributions.tsx`, `src/app/(dashboard)/settings/contributions-section.tsx`
+- Backlog: #99
+- Status: Open
+
+Adding a contribution from an account's own page offers the frequencies as "biweekly", "semi-monthly" and so on, the values the database stores. The same form in Settings says "Per paycheck (biweekly, 26x/yr)". The two forms keep separate lists of names, so they drifted. Found while converting the method beside it (#86).
+
+### GAP-59. The capability check has stated limits, and does not look behind a second tab
+
+- Affects: NFR-UX-05
+- Severity: Medium
+- Evidence: `e2e/capability-parity.spec.ts`
+- Backlog: #100
+- Status: Open
+
+NFR-UX-05 lists what the record leaves out and where reach is misjudged. Two matter most: the record reads only the tab a page opens on, so a control behind another tab could go and not be missed, and a page's own fields are never typed in, so what appears only once one is filled is not read. Phase 4 (#87) changes every page, which is where those could bite; the owner decided on 23 Dec 2026 that this does not gate it.
+
+### GAP-60. A save refused in demo mode shows a generic error, not that the demo is read-only
+
+- Affects: FR-ID-04, F-04
+- Severity: Low
+- Evidence: `src/lib/auth-helpers.ts`, `src/app/(dashboard)/settings/contributions-section.tsx`
+- Backlog: #101
+- Status: Open
+
+A demo visitor who presses Save in a form is refused, as they should be (NFR-SEC-03), but the form shows "An error occurred in the Server Components render" and nothing about the demo. The refusal is thrown with the words "Demo mode is read-only.", and a production build hides a thrown error's message from the browser, so the form prints the placeholder it is given. The refusal is as old as demo mode; the sheets tester saw it (#86).
+
+### GAP-61. Add Goal's form is wider than a phone's sheet
+
+- Affects: NFR-UX-02, F-30
+- Severity: Medium
+- Evidence: `src/components/dashboard/goals-panel.tsx`
+- Backlog: #102
+- Status: Open
+
+In a sheet 390 points wide the Add Goal form is 447 points wide. It opens scrolled sideways, and its name field is cut off on the right until the sheet is scrolled back. The sheets tester measured it on main (#86); the form's own width is the cause, not the sheet. The capability check reads a field in a sheet that scrolls sideways as out of reach only where it is pushed fully out, so it does not catch this.
+
 ## Open questions
 
 ### Q1. What would show each objective is met?
@@ -2249,3 +2321,6 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-23 · From the owner: NFR-DEL-01 now allows the owner's command to be a standing request, held in `docs/ORCHESTRATOR.md`, under which the orchestrator merges and releases the owner's work without asking each time (ADR-037). The release itself is unchanged, so the status stays Implemented · Claude
 - 2026-12-23 · NFR-UX-05: the capability record now covers what each page holds back and every dialog, sheet and menu it opens (#86, first step), 938 entries from 385, taken while every dialog was still a centred panel and checked at desktop and phone widths. Every entry counts only where a person can reach it, but for 26 listed in `e2e/capabilities/unseen.json`; a move must be to a place that exists at the width checked; and regenerating the record only adds. What demo mode cannot reach, and where the record does not go, are listed · Claude
 - 2026-12-23 · Phase 3 of the redesign, sheets (#86): NFR-UX-04 gains dialogs as bottom sheets on phones that follow the finger, can be flicked away and caught mid-motion, with the page standing back, verified by `e2e/sheets.spec.ts` and `scripts/test-spring.ts`; NFR-UX-02 says what a sheet is capped at and that it is measured at rest; F-47 covers the sheet. NFR-UX-04 stays Partial · Claude
+- 2026-12-23 · Phase 3 of the redesign, controls (#86): NFR-UX-04 gains rubber-banded pull to refresh, the browser's own switch and segmented controls for choices of two, verified by `e2e/controls.spec.ts`, `e2e/select-names.spec.ts`, `e2e/refresh.spec.ts` and `scripts/test-refresh.ts`; it stays Partial on #87, #88 and the new GAP-55 (#96), which only the owner's iPhone can close. NFR-UX-05: 22 moves recorded, four exceptions no longer needed, the record at 1,026 entries with none removed. FR-ONB-05 says how the pull now moves. New gaps found on the way: GAP-56 (#97), GAP-57 (#98), GAP-58 (#99), GAP-59 (#100) · Claude
+- 2026-12-23 · After review of phase 3's controls: FR-ONB-05 now holds a pull off while any dialog or sheet is open, the dimmed page around it included (`e2e/refresh.spec.ts`); NFR-UX-04 says Enter turns a switch and never submits from it, and that a switch keeps its setting when a save fails (`e2e/controls.spec.ts`). From the owner: hardening the capability check (GAP-59, #100) does not gate phase 4 · Claude
+- 2026-12-23 · Two defects the sheets tester saw on main, neither from the controls work: GAP-60 (#101), a save refused in demo mode shows a generic error, and GAP-61 (#102), Add Goal's form is wider than a phone's sheet. The controls' decision record is ADR-039 now that sheets holds ADR-038 · Claude

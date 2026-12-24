@@ -21,7 +21,9 @@
   ],
   "/dashboard": [
     "button: Add Goal",
+    "button: Delete goal",
     "button: Edit basis",
+    "button: Edit goal",
     "button: Exit Demo",
     "button: Export",
     "button: Refresh Prices",
@@ -175,6 +177,8 @@
     "combobox: Starting Risk Level",
     "combobox: Target Risk Level",
     "field(checkbox): (unlabelled)",
+    "field(checkbox): Catch-Up Contributions",
+    "field(checkbox): Risk Glide Path",
     "field(number): (unlabelled)",
     "field(number): Cut by",
     "field(number): Drop",
@@ -283,6 +287,8 @@
     "button: Claude Opus # Deepest reasoning. Best for tax strategy and projections. #/#",
     "button: Claude Sonnet # Strong reasoning at lower cost. A good everyday default. #/#",
     "button: Create household",
+    "button: Delete contribution",
+    "button: Edit contribution",
     "button: Exit Demo",
     "button: GPT# OpenAI No key Strong general-purpose model",
     "button: Gemini # Flash Google No key Fast and cost-effective, free tier available",
@@ -299,7 +305,9 @@
     "combobox: Tax Filing Status",
     "combobox: Your Salary Growth",
     "field(checkbox): Already claiming benefits",
+    "field(checkbox): Already claiming benefits (2 of these)",
     "field(checkbox): Eligible for spousal benefit",
+    "field(checkbox): Eligible for spousal benefit (2 of these)",
     "field(checkbox): Spouse is already retired",
     "field(date): Claiming Start Date",
     "field(date): Claiming Start Date (2 of these)",
@@ -465,9 +473,12 @@
     "link: /transactions"
   ],
   "/accounts/:id": [
+    "button: Account actions",
     "button: Add Holding",
     "button: Add another",
+    "button: Delete contribution",
     "button: Edit basis",
+    "button: Edit contribution in Settings",
     "button: Exit Demo",
     "button: Manage in Settings",
     "button: Refresh the page",
@@ -546,7 +557,12 @@
     "button: Save",
     "button: Total cost",
     "field(text): Amount paid per share",
-    "field(text): Total amount paid"
+    "field(text): Total amount paid",
+    "option(Enter the cost as): Per share",
+    "option(Enter the cost as): Total cost",
+    "radio: Per share",
+    "radio: Total cost",
+    "radiogroup: Enter the cost as"
   ],
   "/accounts # Add an Account": [
     "button: Add manually Enter account details and holdings by hand, or import from a CSV file.",
@@ -560,6 +576,7 @@
     "combobox: Account Type",
     "combobox: Tax Treatment",
     "combobox: Whose account is this?",
+    "field(checkbox): Actively contributing",
     "field(text): Account Name",
     "field(text): Institution",
     "option(Account Type): 401(k)",
@@ -578,6 +595,9 @@
     "option(Tax Treatment): Taxable (pay taxes yearly on gains)",
     "option(Whose account is this?): Mine",
     "option(Whose account is this?): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Whose account is this?",
     "switch: Actively contributing"
   ],
   "/holdings # Add Holding": [
@@ -606,7 +626,12 @@
     "button: Save",
     "button: Total cost",
     "field(text): Amount paid per share",
-    "field(text): Total amount paid"
+    "field(text): Total amount paid",
+    "option(Enter the cost as): Per share",
+    "option(Enter the cost as): Total cost",
+    "radio: Per share",
+    "radio: Total cost",
+    "radiogroup: Enter the cost as"
   ],
   "/accounts/:id # Account menu": [
     "menuitem: Delete Account",
@@ -618,6 +643,7 @@
     "combobox: Account Type",
     "combobox: Tax Treatment",
     "combobox: Whose account is this?",
+    "field(checkbox): Actively contributing",
     "field(text): Account Name",
     "field(text): Institution",
     "option(Account Type): 401(k)",
@@ -636,6 +662,9 @@
     "option(Tax Treatment): Taxable (pay taxes yearly on gains)",
     "option(Whose account is this?): Mine",
     "option(Whose account is this?): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Whose account is this?",
     "switch: Actively contributing"
   ],
   "/accounts/:id # Delete Account": [
@@ -648,6 +677,9 @@
     "button: Close",
     "combobox: Frequency",
     "combobox: How do you contribute?",
+    "field(checkbox): Annual auto-increase",
+    "field(checkbox): Employer contribution (no match required)",
+    "field(checkbox): Employer match",
     "field(number): % of salary",
     "field(number): Amount ($)",
     "field(number): Contribution (% of salary)",
@@ -665,6 +697,9 @@
     "option(Frequency): semi-monthly",
     "option(How do you contribute?): % of salary",
     "option(How do you contribute?): Fixed dollar amount",
+    "radio: % of salary",
+    "radio: Fixed dollar amount",
+    "radiogroup: How do you contribute?",
     "switch: Annual auto-increase",
     "switch: Employer contribution (no match required)",
     "switch: Employer match"
@@ -695,7 +730,12 @@
     "button: Save",
     "button: Total cost",
     "field(text): Amount paid per share",
-    "field(text): Total amount paid"
+    "field(text): Total amount paid",
+    "option(Enter the cost as): Per share",
+    "option(Enter the cost as): Total cost",
+    "radio: Per share",
+    "radio: Total cost",
+    "radiogroup: Enter the cost as"
   ],
   "/settings # Add Contribution": [
     "button: Add Contribution",
@@ -704,6 +744,10 @@
     "combobox: How do you contribute?",
     "combobox: Vesting on employer money",
     "combobox: Which account?",
+    "field(checkbox): Annual auto-increase",
+    "field(checkbox): Contributions paused",
+    "field(checkbox): Employer contribution (no match required)",
+    "field(checkbox): Employer match",
     "field(date): Paused from",
     "field(date): Resumes on",
     "field(date): Service start date",
@@ -728,6 +772,9 @@
     "option(Vesting on employer money): Cliff — 0% until the cliff, then 100%",
     "option(Vesting on employer money): Graded — a bit more each year",
     "option(Vesting on employer money): Immediate — yours on day one",
+    "radio: Fixed dollar amount",
+    "radio: Percentage of salary",
+    "radiogroup: How do you contribute?",
     "switch: Annual auto-increase",
     "switch: Contributions paused",
     "switch: Employer contribution (no match required)",
@@ -740,6 +787,10 @@
     "combobox: Frequency",
     "combobox: Method",
     "combobox: Vesting on employer money",
+    "field(checkbox): Annual auto-increase",
+    "field(checkbox): Contributions paused",
+    "field(checkbox): Employer contribution (no match required)",
+    "field(checkbox): Employer match",
     "field(date): Paused from",
     "field(date): Resumes on",
     "field(date): Service start date",
@@ -764,6 +815,9 @@
     "option(Vesting on employer money): Cliff — 0% until the cliff, then 100%",
     "option(Vesting on employer money): Graded — a bit more each year",
     "option(Vesting on employer money): Immediate — yours on day one",
+    "radio: % of salary",
+    "radio: Fixed amount",
+    "radiogroup: Method",
     "switch: Annual auto-increase",
     "switch: Contributions paused",
     "switch: Employer contribution (no match required)",
@@ -774,6 +828,7 @@
     "button: Check Zestimate on Zillow",
     "button: Close",
     "combobox: Owner",
+    "field(checkbox): Primary residence",
     "field(date): Valuation Date",
     "field(number): Estimated Value ($)",
     "field(number): Monthly Payment ($)",
@@ -783,6 +838,9 @@
     "field(text): Property Name",
     "option(Owner): Mine",
     "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner",
     "switch: Primary residence"
   ],
   "/net-worth # Edit Property": [
@@ -790,6 +848,7 @@
     "button: Close",
     "button: Save Changes",
     "combobox: Owner",
+    "field(checkbox): Primary residence",
     "field(date): Valuation Date",
     "field(number): Estimated Value ($)",
     "field(number): Monthly Payment ($)",
@@ -799,6 +858,9 @@
     "field(text): Property Name",
     "option(Owner): Mine",
     "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner",
     "switch: Primary residence"
   ],
   "/net-worth # Add Cash Account": [
@@ -819,7 +881,10 @@
     "option(Account Type): Other",
     "option(Account Type): Savings",
     "option(Owner): Mine",
-    "option(Owner): Spouse"
+    "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner"
   ],
   "/net-worth # Edit Cash Account": [
     "button: Close",
@@ -839,7 +904,10 @@
     "option(Account Type): Other",
     "option(Account Type): Savings",
     "option(Owner): Mine",
-    "option(Owner): Spouse"
+    "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner"
   ],
   "/net-worth # Add Vehicle": [
     "button: Add Vehicle",
@@ -848,6 +916,7 @@
     "combobox: Condition",
     "combobox: Owner",
     "combobox: Type",
+    "field(checkbox): This vehicle has a loan",
     "field(number): Current Market Value ($)",
     "field(number): Interest Rate (%)",
     "field(number): Loan Balance ($)",
@@ -881,6 +950,9 @@
     "option(Type): RV / Motorhome",
     "option(Type): SUV",
     "option(Type): Truck",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner",
     "switch: This vehicle has a loan"
   ],
   "/net-worth # Edit Vehicle": [
@@ -890,6 +962,7 @@
     "combobox: Condition",
     "combobox: Owner",
     "combobox: Type",
+    "field(checkbox): This vehicle has a loan",
     "field(number): Current Market Value ($)",
     "field(number): Interest Rate (%)",
     "field(number): Loan Balance ($)",
@@ -923,6 +996,9 @@
     "option(Type): RV / Motorhome",
     "option(Type): SUV",
     "option(Type): Truck",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner",
     "switch: This vehicle has a loan"
   ],
   "/net-worth # Add Debt": [
@@ -944,7 +1020,10 @@
     "option(Debt Type): Personal Loan",
     "option(Debt Type): Student Loan",
     "option(Owner): Mine",
-    "option(Owner): Spouse"
+    "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner"
   ],
   "/net-worth # Edit Debt": [
     "button: Close",
@@ -965,7 +1044,10 @@
     "option(Debt Type): Personal Loan",
     "option(Debt Type): Student Loan",
     "option(Owner): Mine",
-    "option(Owner): Spouse"
+    "option(Owner): Spouse",
+    "radio: Mine",
+    "radio: Spouse",
+    "radiogroup: Owner"
   ],
   "/projections # Market scenario": [
     "button: Bull Market # return, # inflation",
@@ -1023,6 +1105,12 @@
     "option(Type): Other",
     "option(Type): Personal Loan",
     "option(Type): Savings",
-    "option(Type): Student Loan"
+    "option(Type): Student Loan",
+    "radio: A cash account",
+    "radio: A debt",
+    "radio: Self",
+    "radio: Spouse",
+    "radiogroup: Owner",
+    "radiogroup: Record as"
   ]
 }

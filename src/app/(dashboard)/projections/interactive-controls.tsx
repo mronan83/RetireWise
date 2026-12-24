@@ -639,7 +639,7 @@ export function InteractiveProjections({
             {/* Catch-Up Contributions */}
             <div className="flex items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <Label className="text-sm font-medium flex items-center gap-1.5">
+                <Label htmlFor="catch-up-enabled" className="text-sm font-medium flex items-center gap-1.5">
                   Catch-Up Contributions
                   <HelpTip text="When enabled, the projection increases IRS contribution caps when account owners turn 50 (+$7,500/yr for 401k) and applies the SECURE 2.0 enhanced catch-up at ages 60-63 (+$11,250/yr for 401k). Disable if you don't plan to increase contributions at those milestones." />
                 </Label>
@@ -650,6 +650,7 @@ export function InteractiveProjections({
                 </p>
               </div>
               <Switch
+                id="catch-up-enabled"
                 checked={catchUpEnabled}
                 onCheckedChange={updateCatchUpEnabled}
               />
@@ -659,7 +660,7 @@ export function InteractiveProjections({
             <div className="space-y-4 rounded-lg border p-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-medium flex items-center gap-1.5">
+                  <Label htmlFor="glide-path-enabled" className="text-sm font-medium flex items-center gap-1.5">
                     Risk Glide Path
                     <HelpTip text="Gradually shifts your portfolio from aggressive to conservative as you approach retirement — like a target-date fund. This reduces volatility near retirement to protect against large downswings (sequence-of-returns risk)." />
                   </Label>
@@ -668,6 +669,7 @@ export function InteractiveProjections({
                   </p>
                 </div>
                 <Switch
+                  id="glide-path-enabled"
                   checked={gpEnabled}
                   onCheckedChange={updateGpEnabled}
                 />

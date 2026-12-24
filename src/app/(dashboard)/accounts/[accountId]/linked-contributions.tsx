@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useActionState } from "react";
+import { useId, useState, useActionState } from "react";
 import { Plus, Trash2, AlertCircle, Pencil, Archive, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -153,6 +154,7 @@ export function LinkedContributions({ contributions: contribs, account }: Props)
             <div className="flex items-center gap-1">
               <button
                 title={c.isActive ? "Retire this contribution" : "Put back in force"}
+                aria-label={c.isActive ? "Retire this contribution" : "Put back in force"}
                 onClick={() => setContributionActive(c.id, !c.isActive)}
                 className="text-muted-foreground hover:text-primary p-1"
               >
@@ -163,12 +165,13 @@ export function LinkedContributions({ contributions: contribs, account }: Props)
                 )}
               </button>
               <Link href="/settings">
-                <button className="text-muted-foreground hover:text-primary p-1">
+                <button aria-label="Edit contribution in Settings" className="text-muted-foreground hover:text-primary p-1">
                   <Pencil className="h-3 w-3" />
                 </button>
               </Link>
               <button
                 onClick={() => deleteContribution(c.id)}
+                aria-label="Delete contribution"
                 className="text-muted-foreground hover:text-destructive p-1"
               >
                 <Trash2 className="h-3 w-3" />
@@ -211,6 +214,7 @@ function QuickAddContribution({
   account: Account;
   onSuccess: () => void;
 }) {
+  const methodId = useId();
   const [method, setMethod] = useState<"percent_of_salary" | "fixed_amount">(
     "percent_of_salary"
   );
@@ -261,22 +265,17 @@ function QuickAddContribution({
       </div>
 
       <div className="space-y-1">
-        <Label>How do you contribute?</Label>
-        <Select
+        <Label id={`${methodId}-method`}>How do you contribute?</Label>
+        <SegmentedControl
           name="contributionMethod"
-          defaultValue="percent_of_salary"
-          onValueChange={(v) =>
-            v && setMethod(v as "percent_of_salary" | "fixed_amount")
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="percent_of_salary">% of salary</SelectItem>
-            <SelectItem value="fixed_amount">Fixed dollar amount</SelectItem>
-          </SelectContent>
-        </Select>
+          aria-labelledby={`${methodId}-method`}
+          options={[
+            { value: "percent_of_salary", label: "% of salary" },
+            { value: "fixed_amount", label: "Fixed dollar amount" },
+          ]}
+          value={method}
+          onValueChange={setMethod}
+        />
       </div>
 
       {method === "percent_of_salary" ? (
