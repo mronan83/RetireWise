@@ -965,14 +965,14 @@ The scope is Q8.
 - Source: The owner, 21 Dec 2026, after trying the [prototype](https://claude.ai/artifact/NH1aaUBN731EEXhVP4BGGS)
 - Enforced by: `src/app/globals.css`, `src/lib/motion/spring.ts`, `src/lib/motion/sheet.ts`, `src/components/ui/sheet.tsx`, `src/components/ui/dialog.tsx`, `src/components/ui/control-row.tsx`, `src/lib/navigation.ts`, `src/components/app/tab-bar.tsx`, `src/components/app/nav-title.tsx`, `src/components/app/page-transition.tsx`, `src/components/ui/select.tsx`, `src/components/ui/switch.tsx`, `src/components/ui/segmented-control.tsx`, `src/components/app/app-refresh.tsx`, `src/lib/utils/pull-to-refresh.ts`, `eslint.config.mjs`
 - Verified by: `scripts/test-spring.ts`, `scripts/test-navigation.ts`, `scripts/test-refresh.ts`, `e2e/app-shell.spec.ts`, `e2e/sheets.spec.ts`, `e2e/select-names.spec.ts`, `e2e/chart-colours.spec.ts`, `e2e/controls.spec.ts`, `e2e/refresh.spec.ts`
-- Backlog: #87, #88, #96
-- Gap: GAP-54, GAP-55
+- Backlog: #87, #88, #96, #103
+- Gap: GAP-54, GAP-55, GAP-62
 
 Phase 1 is in (#84): the system font, sized from the iPhone's text-size setting; figures in it with fixed-width digits; tighter tracking on large headings; grouped grey surfaces with white cards and an indigo tint; Reduce Motion, Reduce Transparency and Increase Contrast honoured app-wide, with spinners still turning; press feedback on touch-down; and the spring module, first used for pull to refresh's release.
 
 Phase 2 is in (#85). Below desktop width a tab bar along the bottom edge holds Dashboard, Accounts, Net Worth, Projections and More, and More lists every other page, so everything the menu button opened is one or two taps away. The navigation bar is the page's own colour, with a line under it once content is beneath; the page's large title moves into it as it scrolls away; and it has a back button on any page beneath a tab. Tabs fade into each other, going deeper slides in and coming back slides out, and Reduce Motion keeps only the fade. A desktop keeps its sidebar.
 
-Phase 3, sheets (#86, ADR-038). Below desktop width every dialog, and each projection setting, opens as a sheet on the bottom edge with a grabber, and the page behind stands back. The sheet follows the finger: pulled down past 40% of its height, or flicked, it goes away; pulled less it springs back; pulled up it resists; and it can be caught while it is still moving. A pull starts from the grabber or the header, and from the body only downward when nothing there has been scrolled, so a long form still scrolls from its body; the header is always a handle, so a swipe up that begins on the title resists and does not scroll. A slider or a field in a sheet is dragged without moving the sheet, and the page takes a tap as soon as a sheet is told to close. Escape, the close button and a press outside close it as before, and it holds every field and action the dialog did (NFR-UX-05). With Reduce Motion on it opens and closes in place and the page does not move. A desktop keeps its centred dialog.
+Phase 3, sheets (#86, ADR-038). Below desktop width every dialog, and each projection setting, opens as a sheet on the bottom edge with a grabber, and the page behind stands back. The sheet follows the finger: pulled down past 40% of its height, or flicked, it goes away; pulled less it springs back; pulled up it resists; and it can be caught while it is still moving. A pull starts from the grabber or the header, and from the body only downward when nothing there has been scrolled, so a long form still scrolls from its body; the header is always a handle, so a swipe up that begins on the title resists and does not scroll. A slider or a field in a sheet is dragged without moving the sheet, and the page takes a tap as soon as a sheet is told to close. A sheet told to close is out of the page within about a second, and one opening is at rest in under a second, whether or not the phone is drawing frames at the time. Escape, the close button and a press outside close it as before, and it holds every field and action the dialog did (NFR-UX-05). With Reduce Motion on it opens and closes in place and the page does not move. A desktop keeps its centred dialog.
 
 Two older defects found on the way are fixed (#90, #91): chart text is readable in both themes, at 4.5:1 or better, and a closed drop-down shows the name of its choice, never the value it stores.
 
@@ -2158,6 +2158,16 @@ A demo visitor who presses Save in a form is refused, as they should be (NFR-SEC
 
 In a sheet 390 points wide the Add Goal form is 447 points wide. It opens scrolled sideways, and its name field is cut off on the right until the sheet is scrolled back. The sheets tester measured it on main (#86); the form's own width is the cause, not the sheet. The capability check reads a field in a sheet that scrolls sideways as out of reach only where it is pushed fully out, so it does not catch this.
 
+### GAP-62. On CI's WebKit a tap on an account sometimes does not open it
+
+- Affects: NFR-UX-04, F-47
+- Severity: Medium
+- Evidence: `e2e/mobile-layout.spec.ts`, `src/components/app/page-transition.tsx`
+- Backlog: #103
+- Status: Open
+
+In CI, on the iPhone 13 project, a click on the first account in /accounts twice did not change the address within 20 seconds, in one run, and passed when run again and on the other two phones. It was first seen in the runs after the sheets were merged (#86). No sheet is open in that test, and nothing of the sheet runs on a page without one: its listeners, timers and the page's scale exist only while a dialog is mounted. The cause is not known. Moving between pages goes through a view transition, which needs the browser to draw, and the same runs showed that browser drawing slowly; that is a guess, not a finding. It has not been seen on a real iPhone.
+
 ## Open questions
 
 ### Q1. What would show each objective is met?
@@ -2324,3 +2334,4 @@ Proposed: each person who turns notifications on, per device, chooses from four 
 - 2026-12-23 · Phase 3 of the redesign, controls (#86): NFR-UX-04 gains rubber-banded pull to refresh, the browser's own switch and segmented controls for choices of two, verified by `e2e/controls.spec.ts`, `e2e/select-names.spec.ts`, `e2e/refresh.spec.ts` and `scripts/test-refresh.ts`; it stays Partial on #87, #88 and the new GAP-55 (#96), which only the owner's iPhone can close. NFR-UX-05: 22 moves recorded, four exceptions no longer needed, the record at 1,026 entries with none removed. FR-ONB-05 says how the pull now moves. New gaps found on the way: GAP-56 (#97), GAP-57 (#98), GAP-58 (#99), GAP-59 (#100) · Claude
 - 2026-12-23 · After review of phase 3's controls: FR-ONB-05 now holds a pull off while any dialog or sheet is open, the dimmed page around it included (`e2e/refresh.spec.ts`); NFR-UX-04 says Enter turns a switch and never submits from it, and that a switch keeps its setting when a save fails (`e2e/controls.spec.ts`). From the owner: hardening the capability check (GAP-59, #100) does not gate phase 4 · Claude
 - 2026-12-23 · Two defects the sheets tester saw on main, neither from the controls work: GAP-60 (#101), a save refused in demo mode shows a generic error, and GAP-61 (#102), Add Goal's form is wider than a phone's sheet. The controls' decision record is ADR-039 now that sheets holds ADR-038 · Claude
+- 2026-12-24 · NFR-UX-04: a sheet closes within about a second and rises on time whether or not the phone is drawing frames, verified by two new tests in `e2e/sheets.spec.ts` and by `scripts/test-spring.ts`. GAP-62 opened (#103): on CI's WebKit a tap on an account sometimes does not open it within 20 seconds, cause unknown · Claude

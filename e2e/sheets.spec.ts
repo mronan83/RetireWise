@@ -302,6 +302,73 @@ test("a sheet rises without ever stepping back", async ({ page }) => {
   }
 });
 
+/**
+ * A browser that is not drawing: a phone under load, or CI's WebKit, where a
+ * closed sheet once stayed in the page for more than ten seconds. Neither the
+ * sheet nor the library that unmounts it may wait on a frame that is not
+ * coming. Nothing here asks the page for a frame either, so the counting is
+ * done in the page directly.
+ */
+const inPage = (page: Page) => ({
+  sheets: () => page.evaluate((selector) => document.querySelectorAll(selector).length, DIALOG),
+  below: () =>
+    page.evaluate((selector) => {
+      const el = document.querySelector(selector);
+      return el ? Math.round(el.getBoundingClientRect().bottom - window.innerHeight) : null;
+    }, DIALOG),
+  press: () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("button")].find((b) => /add account/i.test(b.textContent ?? ""))!.click()
+    ),
+});
+
+test("with no frames at all a sheet still closes inside two seconds, and the page is as it was", async ({ page }) => {
+  await openAddAccount(page);
+  const at = inPage(page);
+  await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.keyboard.press("Escape");
+  await expect.poll(at.sheets, { timeout: 2_000, intervals: [100], message: "the closed sheet is still in the page" }).toBe(0);
+
+  const left = await page.evaluate((selector) => {
+    const column = document.querySelector<HTMLElement>(selector)!;
+    return {
+      transform: getComputedStyle(column).transform,
+      clip: getComputedStyle(column).clipPath,
+      dimming: document.querySelectorAll('[data-slot="dialog-overlay"]').length,
+      shut: !!column.closest('[inert], [aria-hidden="true"]'),
+      locked: getComputedStyle(document.documentElement).overflowY === "hidden" || getComputedStyle(document.body).overflowY === "hidden",
+    };
+  }, PAGE);
+  expect(left, "the page was not put back").toEqual({ transform: "none", clip: "none", dimming: 0, shut: false, locked: false });
+
+  // And it opens again, on its timer, and can be pulled away the same.
+  await at.press();
+  await expect.poll(at.below, { timeout: 2_000, intervals: [100], message: "the sheet did not come to rest" }).toBe(0);
+  const height = await page.evaluate((selector) => document.querySelector(selector)!.getBoundingClientRect().height, DIALOG);
+  const touch = finger(page);
+  await touch.down(GRABBER);
+  await touch.move(height * 0.55, 12);
+  await touch.up(150);
+  await expect.poll(at.sheets, { timeout: 2_000, intervals: [100], message: "the sheet pulled away is still in the page" }).toBe(0);
+  expect(await scaleOf(page)).toBe(1);
+});
+
+test("with a frame only every half second a sheet is at rest on time, not crawling", async ({ page }) => {
+  await page.goto("/accounts", { waitUntil: "networkidle" });
+  const at = inPage(page);
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (run) => window.setTimeout(() => run(performance.now()), 500);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await at.press();
+  await expect.poll(at.below, { timeout: 1_500, intervals: [50], message: "the sheet was still on its way" }).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect.poll(at.sheets, { timeout: 2_000, intervals: [100], message: "the closed sheet is still in the page" }).toBe(0);
+  expect(await scaleOf(page)).toBe(1);
+});
+
 test("a sheet caught while it is still rising stays with the finger", async ({ page }) => {
   await page.goto("/accounts", { waitUntil: "networkidle" });
   // Opened and caught in the page, on the same frame, so nothing can settle in between.

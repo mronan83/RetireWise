@@ -52,22 +52,43 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
 }
 
 /**
- * How much time one animation frame moves a spring on, in seconds.
- *
- * A frame is stamped with when it began, which can be earlier than the moment
- * the spring was started inside the frame before. Taken as it comes, that is
- * a step backward in time, which throws the spring forward and then back. So
- * a frame never counts for less than a 240th of a second, nor for more than
- * two ordinary frames after a stall.
+ * How much time has passed for a spring between one step and the next, in
+ * seconds: the time the clock says, so a spring arrives when it should
+ * however few frames the device manages. Two bounds. A frame can be stamped
+ * earlier than the moment the spring was started, and a step backward in time
+ * throws a spring forward and then back, so a step never counts for less than
+ * a 240th of a second. And nothing is gained by following a spring through
+ * more than a second it did not draw: by then it has arrived.
  */
 export function frameSeconds(now: number, last: number): number {
-  return Math.min(0.034, Math.max(1 / 240, (now - last) / 1000));
+  return Math.min(1, Math.max(1 / 240, (now - last) / 1000));
 }
+
+/**
+ * Move a spring on by `seconds`, however long that is. One long step is taken
+ * as the ordinary frames it stands for, so a spring drawn twice a second is,
+ * each time it is drawn, where one drawn sixty times a second would be.
+ */
+export function springAdvance(
+  x: number,
+  v: number,
+  target: number,
+  seconds: number,
+  config: SpringConfig
+): { x: number; v: number } {
+  for (let left = seconds; left > 1e-9; left -= 1 / 60) {
+    ({ x, v } = springStep(x, v, target, Math.min(left, 1 / 60), config));
+  }
+  return { x, v };
+}
+
+/** With no frame for this long, a spring steps on a timer instead. */
+export const FRAME_WAIT_MS = 100;
 
 export type Animation = { stop: () => { x: number; v: number } };
 
 /**
- * Run a spring on animation frames until it settles. With Reduce Motion on it
+ * Run a spring until it settles, drawing it on animation frames. With Reduce Motion on it
  * jumps straight to the target: motion is a preference, never a requirement.
  */
 export function animateSpring(opts: {
@@ -88,25 +109,45 @@ export function animateSpring(opts: {
     opts.onDone?.();
     return { stop: () => ({ x: opts.to, v: 0 }) };
   }
+  // Stepped by animation frames, and by a timer when no frame comes: a
+  // browser that is not drawing (a slow device, a hidden tab) must still get
+  // the spring to its target, because things wait on it arriving. Each step
+  // is as long as the clock says, read from the clock itself.
   let last = performance.now();
   let frame = 0;
-  const tick = (now: number) => {
-    const step = springStep(x, v, opts.to, frameSeconds(now, last), config);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Once stopped or arrived it never moves again, whatever was still queued.
+  let over = false;
+  const halt = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+  const tick = () => {
+    if (over) return;
+    halt();
+    const now = performance.now();
+    const step = springAdvance(x, v, opts.to, frameSeconds(now, last), config);
     last = now;
     x = step.x;
     v = step.v;
     if (settled(x, v, opts.to)) {
+      over = true;
       opts.onUpdate(opts.to);
       opts.onDone?.();
       return;
     }
     opts.onUpdate(x);
-    frame = requestAnimationFrame(tick);
+    if (!over) wait();
   };
-  frame = requestAnimationFrame(tick);
+  const wait = () => {
+    frame = requestAnimationFrame(tick);
+    timer = setTimeout(tick, FRAME_WAIT_MS);
+  };
+  wait();
   return {
     stop: () => {
-      cancelAnimationFrame(frame);
+      over = true;
+      halt();
       return { x, v };
     },
   };

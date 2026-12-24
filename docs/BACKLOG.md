@@ -751,6 +751,17 @@ In the demo, pressing Save in a form shows "An error occurred in the Server Comp
 
 On a phone 390 points wide the Add Goal form measures 447 points, so the sheet opens scrolled sideways and the name field is cut off on the right. Make the form fit, and add Add Goal to the overlays the phone layout suite opens, which would have caught it.
 
+### 103. On CI's WebKit a tap on an account sometimes does not open it
+
+- Type: Defect
+- Priority: P2
+- Effort: S
+- Severity: Medium
+- Blocker: None
+- Source: CI on the iPhone 13 project after #86, GAP-62
+
+On CI's WebKit a tap on an account sometimes does not open it within 20 s; cause unknown; watch for it on a real iPhone. It happened twice in one run of `e2e/mobile-layout.spec.ts` and not when run again, with no sheet open. If it shows on a phone, start with the view transition between pages, which needs the browser to draw.
+
 ## Notes on sequencing
 
 - Do #1 before #7: previews should lose production's data before they get data of their own.

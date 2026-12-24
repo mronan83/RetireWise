@@ -107,7 +107,7 @@ type Pull = {
 
 function createSheetMotion(
   el: HTMLElement,
-  opts: { key: string; backdrop: () => HTMLElement | null; isOpen: () => boolean; close: () => void }
+  opts: { key: string; backdrop: () => HTMLElement | null; isOpen: () => boolean; close: () => void; unmount: () => void }
 ) {
   let offset: number | null = null;
   let spring: Spring | null = null;
@@ -126,7 +126,7 @@ function createSheetMotion(
     if (shade) shade.style.opacity = String(progress);
     standBack(opts.key, reducedMotion() ? 0 : progress);
     // Off the screen is gone: the tail of the spring is not waited for.
-    if (leaving && y >= height() - 1) release();
+    if (leaving && y >= height() - 1) gone();
   };
 
   /** Spring to `to` from wherever it is, at whatever speed it has. */
@@ -150,12 +150,40 @@ function createSheetMotion(
   };
 
   // The library unmounts a closed dialog once the browser reports no
-  // animation on it, and it cannot see a spring run on animation frames. So
-  // while the sheet is leaving it holds an animation that changes nothing,
-  // and ends it when the spring does.
+  // animation on it, and it cannot see a spring. So while the sheet is
+  // leaving it holds an animation that changes nothing, and ends it once the
+  // sheet is off the screen.
   const release = () => {
     hold?.finish();
     hold = null;
+  };
+
+  // A close always completes. The library waits for an animation frame
+  // before it looks at the dialog again, and for the held animation to
+  // report that it has finished; a browser that is not drawing gives it
+  // neither. So a clock stands behind both: shortly after the sheet is off
+  // the screen, and a second after it was told to go at the latest, a dialog
+  // still mounted is unmounted here, which puts the page back as it was.
+  let closing: ReturnType<typeof setTimeout> | undefined;
+  let out = false;
+  const force = () => {
+    closing = undefined;
+    if (!alive || opts.isOpen()) return;
+    spring?.stop();
+    spring = null;
+    release();
+    opts.unmount();
+  };
+  const within = (ms: number) => {
+    clearTimeout(closing);
+    closing = setTimeout(force, ms);
+  };
+  /** Off the screen: the library may take it away, and is given a moment to. */
+  const gone = () => {
+    if (out) return;
+    out = true;
+    release();
+    within(150);
   };
 
   // A sheet on its way out, and the dimming with it, let presses through to
@@ -168,6 +196,8 @@ function createSheetMotion(
   };
 
   const present = () => {
+    clearTimeout(closing);
+    out = false;
     yields(false);
     release();
     if (offset === null) apply(height());
@@ -176,12 +206,16 @@ function createSheetMotion(
 
   const leave = () => {
     drop();
+    // Told twice, it starts again from where it is, holding one animation.
+    release();
+    out = false;
+    within(1000);
     const h = height();
     // A pull that dismissed it has already taken it off the screen.
-    if (offset === null || offset >= h - 1) return;
+    if (offset === null || offset >= h - 1) return gone();
     yields(true);
-    hold = el.animate([{ outlineOffset: "0px" }, { outlineOffset: "0px" }], { duration: 4000 });
-    fly(h, SHEET_DISMISS, undefined, release);
+    hold = el.animate([{ outlineOffset: "0px" }, { outlineOffset: "0px" }], { duration: 1000 });
+    fly(h, SHEET_DISMISS, undefined, gone);
   };
 
   /** Gone at once, for a page that is changing underneath. */
@@ -326,6 +360,7 @@ function createSheetMotion(
     vanish,
     destroy() {
       alive = false;
+      clearTimeout(closing);
       drop();
       spring?.stop();
       spring = null;
@@ -381,6 +416,7 @@ function SheetSurface({
       backdrop: () => backdrop.current,
       isOpen: () => isOpen.current,
       close: () => actions?.current?.close(),
+      unmount: () => actions?.current?.unmount(),
     });
     motion.current = made;
     return () => {

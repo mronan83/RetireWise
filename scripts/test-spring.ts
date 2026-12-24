@@ -6,7 +6,7 @@
  * And a sheet's gesture (ADR-038): when a touch is a pull, where the sheet is
  * drawn for it, how fast the finger left, and which way letting go sends it.
  */
-import { FLICK, SETTLE, frameSeconds, project, rubberband, settled, springStep } from "../src/lib/motion/spring";
+import { FLICK, FRAME_WAIT_MS, SETTLE, frameSeconds, project, rubberband, settled, springAdvance, springStep } from "../src/lib/motion/spring";
 import {
   DISMISS_FRACTION,
   DRAG_SLOP,
@@ -67,7 +67,29 @@ check("a spring started with a fling's velocity still settles on target", Math.a
 // A frame stamped before the spring was started must not run it backward.
 check("an ordinary frame counts for its own length", Math.abs(frameSeconds(1016.7, 1000) - 0.0167) < 1e-6);
 check("a frame stamped earlier than the start still moves forward a little", frameSeconds(990, 1000) > 0 && frameSeconds(990, 1000) < 0.005);
-check("a stall counts for two frames, not for all of it", frameSeconds(5000, 1000) === 0.034);
+check("a slow frame counts for all the time it took, so the spring keeps to the clock", Math.abs(frameSeconds(1500, 1000) - 0.5) < 1e-9);
+check("a long stall counts for a second, by when any spring here has arrived", frameSeconds(60_000, 1000) === 1);
+
+// However few frames are drawn, the spring is where the clock says.
+function drawn(everySeconds: number, forSeconds: number, from = 600, config = SETTLE) {
+  let s = { x: from, v: 0 }, at = -1, n = 0;
+  for (let t = everySeconds; t <= forSeconds + 1e-9; t += everySeconds) {
+    s = springAdvance(s.x, s.v, 0, everySeconds, config);
+    n++;
+    if (at < 0 && settled(s.x, s.v, 0)) at = t;
+  }
+  return { ...s, at, n };
+}
+const smooth = drawn(1 / 60, 0.5);
+const twice = drawn(0.25, 0.5);
+check("drawn four times a second, the spring is where sixty frames a second would have it", Math.abs(twice.x - smooth.x) < 0.01 && twice.n === 2, `${twice.x} against ${smooth.x}`);
+const crawl = drawn(0.5, 2, 600, SHEET_OPEN);
+check("a sheet drawn twice a second is at rest within a second and a half, not crawling", crawl.at > 0 && crawl.at <= 1.5, String(crawl.at));
+const never = drawn(FRAME_WAIT_MS / 1000, 2, 600, SHEET_OPEN);
+check("with no frames at all, stepped on its timer, it is at rest inside a second", never.at > 0 && never.at < 1, String(never.at));
+check("and gone inside a second when it is leaving", (() => { let s = { x: 0, v: 0 }, t = 0; while (!settled(s.x, s.v, 600) && t < 3) { s = springAdvance(s.x, s.v, 600, FRAME_WAIT_MS / 1000, SHEET_DISMISS); t += FRAME_WAIT_MS / 1000; } return t; })() < 1);
+check("a long step never overshoots what short steps would not", springAdvance(600, 0, 0, 1, SHEET_OPEN).x > -0.5);
+check("no time is no movement", springAdvance(600, -50, 0, 0, SETTLE).x === 600);
 let early = springStep(600, 0, 0, frameSeconds(940, 1000), SETTLE);
 const first = early.x;
 early = springStep(early.x, early.v, 0, frameSeconds(956.7, 940), SETTLE);
